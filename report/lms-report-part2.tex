@@ -1,0 +1,659 @@
+\documentclass[11pt,a4paper]{article}
+
+% ------------------------------------------------------------------
+%  Encoding, fonts, layout
+% ------------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm,headheight=14pt]{geometry}
+\usepackage{microtype}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,calc,backgrounds}
+\usepackage{hyperref}
+
+\setlength{\emergencystretch}{3em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\linespread{1.06}
+\setlist{itemsep=0.2em,topsep=0.3em}
+\renewcommand{\arraystretch}{1.25}
+
+% ------------------------------------------------------------------
+%  Colours
+% ------------------------------------------------------------------
+\definecolor{accent}{HTML}{0B6E69}
+\definecolor{codebg}{HTML}{F6F8FA}
+\definecolor{codeframe}{HTML}{D0D7DE}
+\definecolor{kw}{HTML}{8250DF}
+\definecolor{str}{HTML}{0A3069}
+\definecolor{cmt}{HTML}{6E7781}
+\definecolor{num}{HTML}{0550AE}
+\definecolor{notebg}{HTML}{EAF5F4}
+\definecolor{warnbg}{HTML}{FFF4E5}
+\definecolor{warnframe}{HTML}{D9822B}
+
+\hypersetup{colorlinks=true,linkcolor=accent,urlcolor=accent,citecolor=accent}
+
+% ------------------------------------------------------------------
+%  Headings, header/footer
+% ------------------------------------------------------------------
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.7em}
+\titlespacing*{\subsection}{0pt}{1.2em}{0.5em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyfoot[C]{\thepage}
+
+% ------------------------------------------------------------------
+%  Code listings
+% ------------------------------------------------------------------
+\lstdefinelanguage{JSON}{
+  morestring=[b]"
+}
+\lstdefinelanguage{Dockerfile}{
+  morekeywords={FROM,AS,RUN,COPY,WORKDIR,ENV,CMD,USER,EXPOSE,ARG,ENTRYPOINT},
+  sensitive=true, morecomment=[l]{\#}, morestring=[b]"
+}
+\lstdefinelanguage{nginx}{
+  morekeywords={server,listen,server_name,location,proxy_pass,proxy_set_header,
+    return,alias,root,ssl_certificate,ssl_certificate_key,client_max_body_size,
+    add_header,include,expires,proxy_read_timeout},
+  sensitive=true, morecomment=[l]{\#}, morestring=[b]"
+}
+\lstdefinelanguage{ini}{
+  morecomment=[l]{\#}, morecomment=[l]{;}, morestring=[b]",
+  moredelim=[s][\color{kw}\bfseries]{[}{]}
+}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{kw}\bfseries,
+  stringstyle=\color{str},
+  commentstyle=\color{cmt}\itshape,
+  numberstyle=\tiny\color{cmt},
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{codeframe}, framerule=0.4pt,
+  framesep=4pt, xleftmargin=6pt, xrightmargin=6pt,
+  aboveskip=0.8em, belowskip=0.6em,
+  columns=fullflexible, keepspaces=true,
+  breaklines=true, breakatwhitespace=true,
+  postbreak=\mbox{\textcolor{cmt}{$\hookrightarrow$}\space},
+  showstringspaces=false, tabsize=4, upquote=true,
+  captionpos=b,
+  % UTF-8 French characters inside listings (listings is byte-oriented)
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {ë}{{\"e}}1 {à}{{\`a}}1
+           {â}{{\^a}}1 {ç}{{\c{c}}}1 {î}{{\^i}}1 {ï}{{\"i}}1 {ô}{{\^o}}1
+           {ù}{{\`u}}1 {û}{{\^u}}1 {É}{{\'E}}1 {À}{{\`A}}1 {’}{{'}}1
+           {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1 {…}{{...}}1
+           {—}{{--}}1 {→}{{$\rightarrow$}}1
+}
+\lstdefinestyle{py}{language=Python,
+  morekeywords={async,await,self,None,True,False,yield,with,as},
+  emph={FastAPI,APIRouter,Depends,HTTPException,Annotated,BaseModel,Field,
+    Query,Request,UploadFile,BackgroundTasks,status},
+  emphstyle=\color{num}}
+\lstdefinestyle{sh}{language=bash,morekeywords={uv,pip,fastapi,sudo,git,docker,gcloud,alembic,pytest}}
+\lstdefinestyle{html}{language=HTML,morekeywords={block,endblock,extends,for,endfor,if,else,endif,url_for}}
+
+% ------------------------------------------------------------------
+%  Call-out boxes
+% ------------------------------------------------------------------
+\newtcolorbox{keyidea}[1][Key idea]{enhanced,breakable,colback=notebg,
+  colframe=accent,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  fonttitle=\bfseries\small,title={#1}}
+\newtcolorbox{pitfall}[1][Pitfall]{enhanced,breakable,colback=warnbg,
+  colframe=warnframe,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  fonttitle=\bfseries\small,title={#1}}
+
+% inline code: allow line breaks after underscores in long identifiers
+\newcommand{\codeunderscore}{\textunderscore\allowbreak}
+\newcommand{\code}[1]{\texorpdfstring{{\let\_\codeunderscore\texttt{#1}}}{#1}}
+\newcommand{\file}[1]{\texorpdfstring{{\let\_\codeunderscore\texttt{\color{accent}#1}}}{#1}}
+
+% ------------------------------------------------------------------
+%  TikZ styles shared by all report parts
+% ------------------------------------------------------------------
+\tikzset{
+  box/.style={draw=accent, fill=notebg, rounded corners=2pt, thick,
+    minimum height=9mm, minimum width=26mm, align=center, font=\small},
+  store/.style={draw=accent, fill=white, thick, cylinder, shape border rotate=90,
+    aspect=0.25, minimum height=12mm, minimum width=20mm, align=center, font=\small},
+  ext/.style={draw=cmt, dashed, rounded corners=2pt, minimum height=9mm,
+    minimum width=26mm, align=center, font=\small},
+  flow/.style={-{Stealth[length=2.2mm]}, thick, draw=black!70},
+  lbl/.style={font=\scriptsize, fill=white, inner sep=1pt},
+  group/.style={draw=codeframe, rounded corners=4pt, inner sep=3mm},
+}
+\newcommand{\reportpart}[2]{%
+  \fancyhead[L]{\small LMS \& Recommender Systems --- Technical Report}%
+  \fancyhead[R]{\small Part #1 of 8}%
+  \title{\color{accent}\bfseries LMS with Recommender Systems\\[0.3em]
+    \Large Technical Report --- Part #1: #2}%
+  \author{Project Technical Report}%
+}
+\reportpart{2}{Backend Foundations, Data Layer and Security}
+\date{Version 0.1 --- Step 1 (foundations). Security chapters follow in step 2.}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\begin{abstract}
+\noindent This part documents the foundations of the FastAPI backend: project and dependency management with a \code{uv} workspace, the application factory, typed configuration, the asynchronous database layer, schema migrations with Alembic, a uniform error model with complete French localisation of validation errors, health checks, and the testing strategy. Each section explains the design decision, shows the essential code, and contrasts it with the original implementation. Authentication, sessions, CSRF protection and roles complete this part in step~2.
+\end{abstract}
+
+\setcounter{tocdepth}{2}
+\tableofcontents
+\newpage
+
+% ==================================================================
+\section{Scope of this Part}
+% ==================================================================
+
+Step~1 delivers no visible feature. It delivers the conventions that every later feature relies on:
+
+\begin{itemize}
+  \item a reproducible Python environment and a single command vocabulary (\file{Makefile});
+  \item a configuration object that fails fast and never leaks secrets;
+  \item a database layer that is asynchronous, transactional and testable;
+  \item migrations as the only way the schema changes;
+  \item one error format, in French, for every failure a user can see;
+  \item a test harness against a real PostgreSQL database, isolated per test.
+\end{itemize}
+
+% ==================================================================
+\section{Project and Dependency Management with \texttt{uv}}
+% ==================================================================
+
+\subsection{Workspace layout}
+
+The repository root is a \emph{virtual} uv workspace: its \file{pyproject.toml} declares members but is not a package itself.
+
+\begin{lstlisting}[language=ini]
+[tool.uv.workspace]
+members = ["backend"]          # "recsys" joins in step 9
+\end{lstlisting}
+
+All members share one virtual environment (\file{.venv/}) and one lock file (\file{uv.lock}). When the recommender library is added in step~9, the backend will depend on it as a workspace member, and both are always installed with mutually compatible versions.
+
+\subsection{The backend project}
+
+\begin{lstlisting}[language=ini]
+[project]
+name = "lms-backend"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.120", "uvicorn[standard]>=0.38",
+    "sqlalchemy[asyncio]>=2.0.40", "psycopg[binary]>=3.2",
+    "alembic>=1.16", "pydantic-settings>=2.11", "email-validator>=2.2",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.4", "httpx>=0.28", "ruff>=0.14", "mypy>=1.18"]
+\end{lstlisting}
+
+\begin{itemize}
+  \item \textbf{Lower bounds in \file{pyproject.toml}, exact versions in \file{uv.lock}.} The manifest states what the code needs; the lock file records exactly what was tested. \code{uv sync} reproduces the locked environment on any machine.
+  \item \textbf{Dependency groups} (PEP~735) keep test and lint tools out of production installs.
+  \item \textbf{\code{uvicorn[standard]}} instead of \code{fastapi[standard]}: the extras of the latter (Jinja2, the \code{fastapi} CLI, multipart parsing) are not needed yet, and each dependency is added when a feature requires it.
+\end{itemize}
+
+\subsection{Command vocabulary}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Command} & \textbf{Effect} \\
+\midrule
+\code{make install} & \code{uv sync}: create or update \file{.venv} from \file{uv.lock} \\
+\code{make migrate} & Apply all migrations to the development database \\
+\code{make migration m="..."} & Draft a migration by comparing models with the database \\
+\code{make api} & Run the API with auto-reload on \url{http://127.0.0.1:8000} \\
+\code{make test} & Run the test suite \\
+\code{make lint} & \code{ruff check}, \code{ruff format --check}, \code{mypy --strict} \\
+\code{make check} & Lint and tests, what continuous integration will run \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Every target is a one-line wrapper around a plain \code{uv run} command, so the Makefile documents the commands as much as it shortens them.
+
+% ==================================================================
+\section{Application Structure}
+% ==================================================================
+
+\begin{lstlisting}[language={},basicstyle=\ttfamily\small]
+backend/
+|-- app/
+|   |-- main.py              application factory
+|   |-- core/
+|   |   |-- config.py        typed settings
+|   |   |-- database.py      engine, session factory, Database container
+|   |   |-- errors.py        error hierarchy and exception handlers
+|   |   |-- validation_fr.py French translation of validation errors
+|   |   |-- messages.py      catalogue of user-facing French messages
+|   |   `-- logging.py
+|   |-- models/              ORM models (base classes for now)
+|   |-- schemas/             Pydantic request/response models
+|   `-- api/
+|       |-- router.py        mounts every feature router under /api
+|       |-- deps.py          reusable dependencies (DbSession, SettingsDep)
+|       |-- responses.py     OpenAPI documentation of error responses
+|       `-- routes/health.py
+|-- migrations/              Alembic environment and revisions
+|-- tests/
+|-- alembic.ini
+`-- pyproject.toml
+\end{lstlisting}
+
+\subsection{The application factory}
+
+\begin{lstlisting}[style=py]
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    configure_logging(settings.log_level)
+    database = Database(settings)        # lazy: no connection opened yet
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        yield
+        await database.dispose()          # close pooled connections
+
+    app = FastAPI(title="LMS API", lifespan=lifespan,
+                  docs_url=None if settings.is_production else "/api/docs",
+                  openapi_url=None if settings.is_production else "/api/openapi.json")
+    app.state.database = database
+    install_exception_handlers(app)
+    app.include_router(api_router)
+    return app
+\end{lstlisting}
+
+The server is started with \code{uvicorn app.main:create\_app --factory}. Using a factory rather than a module-level \code{app = FastAPI()} has three consequences:
+
+\begin{enumerate}
+  \item \textbf{Importing a module has no side effects.} The original created its application, and therefore read the environment and built a database engine, as soon as \file{main.py} was imported.
+  \item \textbf{Tests build applications with their own settings}, so nothing global has to be patched.
+  \item \textbf{Configuration is explicit.} Everything the application owns (settings, database) is attached to \code{app.state} in one place.
+\end{enumerate}
+
+The engine is created in the factory rather than in the lifespan, because the HTTP client used by the tests does not run lifespan events. SQLAlchemy engines connect lazily, so this costs nothing.
+
+\subsection{The \texttt{/api} prefix}
+
+Every route is mounted under \code{/api}. In development the Vite server proxies \code{/api} to Uvicorn; in production a reverse proxy does the same. The browser therefore sees a \emph{single origin} for the React application and the API. Same-origin requests need no CORS configuration, and the session cookie introduced in step~2 stays first-party. The original rewrote \code{/api/x} to \code{/x} in its proxy, so the paths in its API documentation differed from the paths the browser used. That mismatch disappears.
+
+% ==================================================================
+\section{Configuration}
+% ==================================================================
+
+\begin{lstlisting}[style=py]
+REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=REPOSITORY_ROOT / ".env",
+                                      extra="ignore")
+    app_env: Environment = Environment.DEVELOPMENT
+    postgres_host: str = "localhost"
+    postgres_port: int = 5432
+    postgres_user: str = "lms"
+    postgres_password: SecretStr            # required: no default
+    postgres_db: str = "lms"
+    postgres_test_db: str = "lms_test"
+
+    def database_url(self, *, database: str | None = None) -> URL:
+        return URL.create("postgresql+psycopg",
+                          username=self.postgres_user,
+                          password=self.postgres_password.get_secret_value(),
+                          host=self.postgres_host, port=self.postgres_port,
+                          database=database or self.postgres_db)
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+\end{lstlisting}
+
+\begin{description}[style=nextline,leftmargin=1.5em]
+  \item[One source of truth] The same \file{.env} file feeds Docker Compose and the backend. \code{extra="ignore"} lets the backend skip variables that are meant only for Compose.
+  \item[Absolute path to \file{.env}] A relative \code{env\_file=".env"} is resolved against the working directory, so the settings silently fail to load when a command runs from \file{backend/}. Anchoring the path to the source file removes that failure mode.
+  \item[Fail fast] \code{postgres\_password} has no default. If it is missing, the application refuses to start with an explicit validation error.
+  \item[Secrets stay secret] \code{SecretStr} renders as \code{**********} in logs and tracebacks. The test suite checks that neither the settings' representation nor the rendered URL contains the password.
+  \item[Correct escaping] \code{URL.create} percent-encodes the password, so \code{p@ss:w/rd\#1} becomes \code{p\%40ss\%3Aw\%2Frd\%231}. The original built URLs with string interpolation and documented this pitfall instead of preventing it.
+  \item[Injectable] Settings are read once through \code{get\_settings()}, which is also a FastAPI dependency (\code{SettingsDep}). The original called \code{os.getenv} in at least six modules.
+\end{description}
+
+% ==================================================================
+\section{Asynchronous Database Layer}
+% ==================================================================
+
+\subsection{Engine and sessions}
+
+\begin{lstlisting}[style=py]
+def create_engine(settings: Settings, *, database: str | None = None) -> AsyncEngine:
+    return create_async_engine(settings.database_url(database=database),
+                               echo=settings.database_echo, pool_pre_ping=True)
+
+def create_session_factory(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:
+    return async_sessionmaker(engine, expire_on_commit=False, autoflush=False)
+\end{lstlisting}
+
+\begin{itemize}
+  \item \textbf{psycopg~3} serves both the async application and synchronous tools such as Alembic and test set-up, with one driver and one URL scheme.
+  \item \textbf{\code{pool\_pre\_ping}} tests a pooled connection before handing it out, so the API recovers transparently when PostgreSQL restarts.
+  \item \textbf{\code{expire\_on\_commit=False}} is required in async code. After a commit, SQLAlchemy normally expires every attribute and reloads it lazily on the next access, and lazy loading cannot happen implicitly in async code. With expiry disabled, objects stay readable after \code{commit()}.
+  \item \textbf{\code{autoflush=False}} makes writes happen only at explicit flush or commit points, which keeps the order of SQL statements predictable.
+\end{itemize}
+
+\subsection{Request-scoped sessions}
+
+\begin{lstlisting}[style=py]
+async def get_db(request: Request) -> AsyncIterator[AsyncSession]:
+    database: Database = request.app.state.database
+    async with database.session_factory() as session:
+        yield session
+
+DbSession = Annotated[AsyncSession, Depends(get_db)]
+\end{lstlisting}
+
+A route declares \code{db: DbSession} and receives a session that is closed when the request ends, including when it fails.
+
+\begin{keyidea}[Transaction policy]
+Sessions never commit implicitly. A service method calls \code{await db.commit()} once its unit of work is complete. A session closed without a commit rolls back. A request that fails half-way therefore never leaves partial writes, and the place where a transaction ends is always visible in the code.
+\end{keyidea}
+
+\subsection{Model base classes}
+
+\begin{lstlisting}[style=py]
+NAMING_CONVENTION = {
+    "ix": "ix_%(column_0_label)s",
+    "uq": "uq_%(table_name)s_%(column_0_N_name)s",
+    "ck": "ck_%(table_name)s_%(constraint_name)s",
+    "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+    "pk": "pk_%(table_name)s",
+}
+
+class Base(DeclarativeBase):
+    metadata = MetaData(naming_convention=NAMING_CONVENTION)
+
+class UUIDPrimaryKeyMixin:
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+
+class TimestampMixin:
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(),
+        onupdate=func.now(), nullable=False)
+\end{lstlisting}
+
+\begin{description}[style=nextline,leftmargin=1.5em]
+  \item[Naming convention] Without one, PostgreSQL invents constraint names, and a later migration that must drop or rename a constraint cannot refer to it reliably across environments.
+  \item[UUID keys] The original also used random identifiers, but stored them as strings. The native \code{uuid} type takes 16 bytes instead of 36, is validated by the database, and is parsed into \code{uuid.UUID} objects by both SQLAlchemy and Pydantic. Random keys reveal nothing about table sizes, and clients can generate them in advance, which idempotent event ingestion relies on.
+  \item[Server-side timestamps] \code{now()} is evaluated by PostgreSQL, so timestamps are correct for rows written by migrations or scripts too, and every timestamp is time-zone-aware.
+\end{description}
+
+% ==================================================================
+\section{Schema Migrations with Alembic}
+% ==================================================================
+
+\subsection{Principles}
+
+\begin{enumerate}
+  \item \textbf{Migrations are the only way the schema changes.} The application never creates tables at start-up.
+  \item \textbf{Migrations run as an explicit step} (\code{make migrate}, or a release step in production), never inside the application process. The original migrated on every start of every API instance, which is unsafe as soon as two instances start together.
+  \item \textbf{Models are the source of truth}: migrations are drafted by autogeneration, then reviewed and committed.
+\end{enumerate}
+
+\subsection{Environment}
+
+\file{alembic.ini} deliberately contains no database URL. The environment script asks the application settings, so credentials exist in a single place:
+
+\begin{lstlisting}[style=py]
+def database_url() -> URL:
+    explicit = config.attributes.get("database_url")     # set by the test suite
+    if explicit is not None:
+        return explicit
+    database = context.get_x_argument(as_dictionary=True).get("database")
+    return get_settings().database_url(database=database)
+
+async def run_migrations_online() -> None:
+    engine = create_async_engine(database_url(), poolclass=NullPool)
+    async with engine.connect() as connection:
+        await connection.run_sync(do_run_migrations)
+    await engine.dispose()
+\end{lstlisting}
+
+\code{compare\_type=True} makes autogeneration also detect column type changes, which Alembic ignores by default.
+
+\subsection{Sequential revision identifiers}
+
+Alembic names revisions with random hashes by default (\code{826bb0b92b99\_...}), so the files list in no meaningful order. A \code{process\_revision\_directives} hook numbers them \code{0001}, \code{0002}, and so on. With \code{revision\_environment = true}, the hook also runs for hand-written revisions. The same hook refuses to write an \emph{empty} autogenerated migration. An empty migration almost always means a model module was not imported into \file{app/models/\_\_init\_\_.py}, a classic mistake that otherwise produces a silently useless file.
+
+\subsection{First migration: PostgreSQL extensions}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Extension} & \textbf{Purpose in the LMS} \\
+\midrule
+\code{citext} & Case-insensitive text type: e-mail uniqueness that treats \code{Alice@x.fr} and \code{alice@x.fr} as equal, enforced by the database rather than by convention \\
+\code{unaccent} & Accent-insensitive search, essential for French: \emph{evaluation} finds \emph{évaluation} \\
+\code{pg\_trgm} & Trigram similarity: typo-tolerant search and indexes that speed up \code{ILIKE} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Creating an extension requires a privileged role, which the development user is. In production this migration may be run by the database owner.
+
+% ==================================================================
+\section{Error Model and French Localisation}
+% ==================================================================
+
+\subsection{One error format}
+
+Every error response, whatever its origin, has the same body:
+
+\begin{lstlisting}[language=JSON]
+{"detail": "La ressource demandée est introuvable.", "code": "not_found"}
+\end{lstlisting}
+
+\code{detail} is a French sentence that can be shown to the user as is. \code{code} is a stable English identifier that client code can branch on, and its meaning never changes when the wording is revised. Validation errors add a list of field-level errors.
+
+\subsection{Application errors}
+
+Services raise domain exceptions instead of FastAPI's \code{HTTPException}, which keeps HTTP out of business logic:
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}llX@{}}
+\toprule
+\textbf{Exception} & \textbf{Status} & \textbf{Default code and message} \\
+\midrule
+\code{AppError} & 400 & \code{bad\_request} --- La requête est invalide. \\
+\code{AuthenticationError} & 401 & \code{unauthenticated} --- Vous devez être connecté\ldots \\
+\code{PermissionDeniedError} & 403 & \code{forbidden} --- Vous n'avez pas les droits nécessaires\ldots \\
+\code{NotFoundError} & 404 & \code{not\_found} --- La ressource demandée est introuvable. \\
+\code{ConflictError} & 409 & \code{conflict} --- Cette action entre en conflit\ldots \\
+\code{ServiceUnavailableError} & 503 & \code{service\_unavailable} --- Le service est temporairement indisponible. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+A caller may override the message (always with a constant from the message catalogue) and the code, for example \code{ConflictError(messages.EMAIL\_TAKEN, code="email\_taken")}.
+
+\subsection{The message catalogue}
+
+All user-facing backend text lives in \file{core/messages.py} as typed constants. Wording is reviewed in one file, the same situation always produces the same sentence, and a search for a constant finds every place that can show it. The catalogue also maps each HTTP status to a default French message, used when the framework itself raises the error.
+
+\subsection{Translating validation errors}
+
+FastAPI reports invalid input with HTTP~422 and Pydantic's English messages. The original application inherited this behaviour: a learner submitting an empty title read \emph{``String should have at least 1 character''}. The rebuild translates every error from its \emph{structured} form. Each Pydantic error carries a machine-readable \code{type} and a \code{ctx} dictionary of parameters. The English text is never parsed.
+
+\begin{lstlisting}[style=py]
+MESSAGES: dict[str, Callable[[Context], str]] = {
+    "missing": lambda ctx: "Ce champ est obligatoire.",
+    "string_too_short": lambda ctx: (
+        "Ce champ ne peut pas être vide." if ctx.get("min_length") == 1
+        else f"Ce champ doit contenir au moins {_characters(ctx.get('min_length'))}."),
+    "greater_than_equal": lambda ctx:
+        f"La valeur doit être supérieure ou égale à {format_number(ctx['ge'])}.",
+    "value_error": _value_error,      # our validators already raise French text
+    # ... about 50 types in total
+}
+\end{lstlisting}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+\textbf{Type} & \textbf{Pydantic (English)} & \textbf{LMS (French)} \\
+\midrule
+\code{missing} & Field required & Ce champ est obligatoire. \\
+\code{string\_too\_short} & String should have at least 3 characters & Ce champ doit contenir au moins 3 caractères. \\
+\code{greater\_than\_equal} & Input should be greater than or equal to 0.5 & La valeur doit être supérieure ou égale à 0,5. \\
+\code{literal\_error} & Input should be 'a', 'b' or 'c' & Valeur non autorisée. Valeurs possibles : 'a', 'b' ou 'c'. \\
+\code{value\_error} (e-mail) & value is not a valid email address: \ldots & L'adresse e-mail est invalide. \\
+\code{json\_invalid} & JSON decode error & Le corps de la requête n'est pas un JSON valide. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Three details make the messages read as natural French rather than literal translations:
+
+\begin{itemize}
+  \item \textbf{Number formatting}: decimal comma, and \code{2.0} rendered as \code{2}.
+  \item \textbf{French plural rule}: 0 and 1 take the singular (\emph{au plus 1 caractère}), unlike English.
+  \item \textbf{Robust fallback}: an unknown error type, or a context with an unexpected shape, yields \emph{La valeur est invalide.} and never an exception inside the error handler itself.
+\end{itemize}
+
+Each entry of the \code{errors} list identifies the request part, the field path (\code{lessons.1.title} for nested data), the French message and the original type:
+
+\begin{lstlisting}[language=JSON]
+{"detail": "Certaines données envoyées sont invalides.",
+ "code": "validation_error",
+ "errors": [{"location": "query", "field": "limit",
+             "message": "Un nombre entier est attendu.", "type": "int_parsing"}]}
+\end{lstlisting}
+
+The frontend can therefore display a summary and attach each message to the right form field.
+
+\subsection{Framework and unexpected errors}
+
+Starlette raises its own exceptions for unknown routes and disallowed methods, with English reason phrases (\emph{Not Found}). The handler replaces any default phrase with the French message for the status, but keeps a custom detail if a developer supplied one. A final handler catches every other exception: it logs the full traceback for developers and returns a neutral 500 response that reveals nothing internal. The test suite checks that the text of an internal exception never appears in the response.
+
+\subsection{Documenting errors in OpenAPI}
+
+FastAPI documents successful responses automatically but not the errors a route can raise. A helper, \code{error\_responses(404, 409)}, adds them with the real response models, so the interactive documentation at \code{/api/docs} shows exactly what clients receive.
+
+% ==================================================================
+\section{Health Checks}
+% ==================================================================
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}llX@{}}
+\toprule
+\textbf{Route} & \textbf{Kind} & \textbf{Semantics} \\
+\midrule
+\code{GET /api/health} & Liveness & The process runs and answers HTTP. Never touches dependencies. \\
+\code{GET /api/health/ready} & Readiness & Executes \code{SELECT 1}; answers 503 with \emph{La base de données est momentanément indisponible.} on failure. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Keeping the two checks separate matters in production. A database outage should stop traffic from reaching the instance (readiness fails) without causing an orchestrator to restart healthy API processes (liveness still succeeds). The original had a single check that only proved the process was alive.
+
+% ==================================================================
+\section{Testing Strategy}
+% ==================================================================
+
+\subsection{A real database, isolated per test}
+
+The tests run against PostgreSQL, the production engine, rather than SQLite, as the original did. Extensions, \code{citext}, time zones and full-text search behave differently in SQLite, so tests on SQLite could pass while production fails.
+
+\begin{center}
+\begin{tikzpicture}[node distance=5mm]
+  \node[box, minimum width=110mm] (a) {Before imports: \code{APP\_ENV=test}, \code{POSTGRES\_DB=lms\_test}};
+  \node[box, minimum width=110mm, below=of a] (b) {Once per session: drop and recreate \code{lms\_test}, run \code{alembic upgrade head}};
+  \node[box, minimum width=110mm, below=of b] (c) {Per test: open a connection, \code{BEGIN}, session in \code{create\_savepoint} mode};
+  \node[box, minimum width=110mm, below=of c] (d) {Requests through \code{httpx.AsyncClient} + \code{ASGITransport}, \code{get\_db} overridden};
+  \node[box, minimum width=110mm, below=of d] (e) {After the test: \code{ROLLBACK} --- the database is clean again};
+  \draw[flow] (a) -- (b); \draw[flow] (b) -- (c); \draw[flow] (c) -- (d); \draw[flow] (d) -- (e);
+\end{tikzpicture}
+\end{center}
+
+\begin{itemize}
+  \item \textbf{Environment first.} The test database name is set before the application is imported, and the session fixture refuses to drop any database whose name does not end in \code{\_test}.
+  \item \textbf{Migrations are tested on every run}, because the schema is built by Alembic, not by \code{create\_all}.
+  \item \textbf{Rollback isolation.} With \code{join\_transaction\_mode="create\_savepoint"}, a \code{commit()} in application code releases a savepoint inside the outer transaction, and the final rollback erases everything. Tests need no cleanup code and cannot leak data into each other.
+  \item \textbf{In-memory HTTP.} \code{ASGITransport} sends requests straight into the application, so tests exercise real routing, dependencies and exception handlers without a server or network. With \code{raise\_app\_exceptions=False}, unexpected errors reach the 500 handler as they would in production.
+  \item \textbf{A demonstration application} for validation tests. It declares the kinds of constraints the LMS will use (lengths, bounds, literals, e-mails, nested lists, custom validators) and checks the exact French output for each.
+\end{itemize}
+
+\subsection{Test inventory after step 1}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lcX@{}}
+\toprule
+\textbf{Module} & \textbf{Tests} & \textbf{Covers} \\
+\midrule
+\file{test\_errors.py} & 15 & French messages for missing fields, constraints, plurals, nested paths, query parameters, malformed JSON, application errors, framework 404/405, hidden internals on 500 \\
+\file{test\_health.py} & 3 & Liveness, readiness, simulated database outage \\
+\file{test\_config\_and\_migrations.py} & 5 & URL escaping, secret masking, environment flag, installed extensions, migration head \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+All 23 tests pass in about 0.3\,s, including recreating and migrating the database.
+
+\subsection{Static quality gates}
+
+\begin{itemize}
+  \item \textbf{Ruff} lints (pyflakes, pycodestyle, bugbear, pyupgrade, simplifications, security rules, and the \code{ASYNC} rules that flag blocking calls inside coroutines) and formats the code. French typographic apostrophes are explicitly allowed.
+  \item \textbf{mypy in strict mode}, with the Pydantic plugin, type-checks the whole application package. Every function has complete annotations.
+\end{itemize}
+
+% ==================================================================
+\section{Comparison with the Original Backend Foundations}
+% ==================================================================
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+\textbf{Concern} & \textbf{Original} & \textbf{Rebuild} \\
+\midrule
+Dependencies & \code{pip}, three \file{requirements*.txt} files & \code{uv} workspace, groups, \file{uv.lock} \\
+App creation & Module-level side effects & Factory, explicit state \\
+Configuration & \code{os.getenv} across modules & One validated \code{Settings} object \\
+Database URL & String interpolation & \code{URL.create} with escaping \\
+I/O model & Synchronous & Async SQLAlchemy and psycopg \\
+Identifiers & UUIDs stored as strings & Native \code{uuid} type \\
+Migrations & At every start, legacy-schema detector & Explicit step, sequential IDs, empty-migration guard \\
+Errors & Ad-hoc \code{HTTPException}, English 422 & Domain exceptions, uniform body, full French translation \\
+Health & Liveness only & Liveness and readiness \\
+Test database & SQLite & PostgreSQL, migrated, rollback per test \\
+Static analysis & None configured & Ruff and mypy (strict) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ==================================================================
+\section{Authentication and Security}
+% ==================================================================
+
+\textit{This chapter is written in step~2.} It will cover the user model, Argon2 password hashing, self-registration, server-side sessions referenced by an HttpOnly cookie, CSRF protection, role-based authorisation dependencies, the administrator bootstrap, password reset through Mailpit, and the corresponding tests.
+
+\end{document}

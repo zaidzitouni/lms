@@ -1,0 +1,60 @@
+"""Application factory.
+
+Run in development (from ``backend/``)::
+
+    uv run uvicorn app.main:create_app --factory --reload
+
+A factory function (instead of a module-level ``app`` object) means nothing
+is configured at import time. Tests and scripts can build an application with
+their own settings, and importing a module never opens a database pool.
+"""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from app.api.router import api_router
+from app.core.config import Settings, get_settings
+from app.core.database import Database
+from app.core.errors import install_exception_handlers
+from app.core.logging import configure_logging
+
+API_DESCRIPTION = """
+API du système de gestion de l’apprentissage (LMS).
+
+All responses that represent errors share the body
+`{"detail": "<French message>", "code": "<stable code>"}`.
+"""
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Build and configure a FastAPI application."""
+    settings = settings or get_settings()
+    configure_logging(settings.log_level)
+
+    # The engine connects lazily: creating it here opens no connection yet.
+    database = Database(settings)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        yield
+        await database.dispose()  # close pooled connections on shutdown
+
+    app = FastAPI(
+        title="LMS API",
+        version="0.1.0",
+        description=API_DESCRIPTION,
+        lifespan=lifespan,
+        docs_url=None if settings.is_production else "/api/docs",
+        redoc_url=None,
+        openapi_url=None if settings.is_production else "/api/openapi.json",
+    )
+    app.state.settings = settings
+    app.state.database = database
+
+    install_exception_handlers(app)
+    app.include_router(api_router)
+    return app

@@ -2,10 +2,15 @@
 # Every target is a plain command that you can also type yourself.
 
 .DEFAULT_GOAL := help
-.PHONY: help doctor up down ps logs storage-check reset-data
+.PHONY: help doctor up down ps logs storage-check reset-data \
+        install api migrate migration db-shell test lint format check
+
+BACKEND := cd backend &&
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-15s %s\n", $$1, $$2}'
+
+# --- Environment and infrastructure ----------------------------------------
 
 doctor: ## Check the WSL development environment
 	@bash scripts/doctor.sh
@@ -27,3 +32,31 @@ storage-check: ## Run the guided MinIO check
 
 reset-data: ## DANGER: stop services and delete all local data volumes
 	docker compose down -v
+
+db-shell: ## Open psql on the development database
+	docker compose exec postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
+
+# --- Backend ----------------------------------------------------------------
+
+install: ## Install/update Python dependencies (uv workspace)
+	uv sync
+
+api: ## Run the API with auto-reload on http://127.0.0.1:8000
+	$(BACKEND) uv run uvicorn app.main:create_app --factory --reload --host 127.0.0.1 --port 8000
+
+migrate: ## Apply all database migrations
+	$(BACKEND) uv run alembic upgrade head
+
+migration: ## Draft a migration from the models: make migration m="add users"
+	$(BACKEND) uv run alembic revision --autogenerate -m "$(m)"
+
+test: ## Run the backend test suite
+	$(BACKEND) uv run pytest
+
+lint: ## Static checks: ruff (lint + format) and mypy
+	$(BACKEND) uv run ruff check . && uv run ruff format --check . && uv run mypy app
+
+format: ## Auto-format and auto-fix the backend code
+	$(BACKEND) uv run ruff format . && uv run ruff check --fix .
+
+check: lint test ## Everything CI would run

@@ -1,0 +1,13 @@
+# uv workspace root.
+#
+# This file does not define a package. It only tells uv that the Python
+# projects listed below belong to one workspace, so they share a single
+# virtual environment (.venv/) and a single lock file (uv.lock).
+#
+#   uv sync                  install every member and its dev tools
+#   uv run --package lms-backend <cmd>
+#
+# The recommender library (recsys/) joins the workspace in step 9.
+
+[tool.uv.workspace]
+members = ["backend"]

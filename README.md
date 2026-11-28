@@ -45,7 +45,7 @@ make storage-check       # guided end-to-end MinIO test
 | Step | Content | Status |
 |---|---|---|
 | 0 | Environment, infrastructure, MinIO basics | done |
-| 1 | Backend foundations | |
+| 1 | Backend foundations | done |
 | 2 | Accounts and security | |
 | 3 | Learning domain (courses, modules, lessons, enrolment) | |
 | 4 | MinIO integration (presigned upload/download) | |

@@ -63,8 +63,7 @@
 %  Code listings
 % ------------------------------------------------------------------
 \lstdefinelanguage{JSON}{
-  morestring=[b]",
-  literate={:}{{\textcolor{kw}{:}}}1
+  morestring=[b]"
 }
 \lstdefinelanguage{Dockerfile}{
   morekeywords={FROM,AS,RUN,COPY,WORKDIR,ENV,CMD,USER,EXPOSE,ARG,ENTRYPOINT},
@@ -95,7 +94,13 @@
   breaklines=true, breakatwhitespace=true,
   postbreak=\mbox{\textcolor{cmt}{$\hookrightarrow$}\space},
   showstringspaces=false, tabsize=4, upquote=true,
-  captionpos=b
+  captionpos=b,
+  % UTF-8 French characters inside listings (listings is byte-oriented)
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {ë}{{\"e}}1 {à}{{\`a}}1
+           {â}{{\^a}}1 {ç}{{\c{c}}}1 {î}{{\^i}}1 {ï}{{\"i}}1 {ô}{{\^o}}1
+           {ù}{{\`u}}1 {û}{{\^u}}1 {É}{{\'E}}1 {À}{{\`A}}1 {’}{{'}}1
+           {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1 {…}{{...}}1
+           {—}{{--}}1 {→}{{$\rightarrow$}}1
 }
 \lstdefinestyle{py}{language=Python,
   morekeywords={async,await,self,None,True,False,yield,with,as},
