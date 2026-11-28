@@ -27,6 +27,7 @@ SERVICE_UNAVAILABLE: Final = "Le service est temporairement indisponible."
 
 # --- Validation ---------------------------------------------------------------
 VALIDATION_FAILED: Final = "Certaines données envoyées sont invalides."
+FIELD_NOT_NULLABLE: Final = "Ce champ ne peut pas être vide."
 
 # --- Health -------------------------------------------------------------------
 DATABASE_UNAVAILABLE: Final = "La base de données est momentanément indisponible."
@@ -48,3 +49,36 @@ DEFAULT_BY_STATUS: Final[dict[int, str]] = {
     500: INTERNAL_ERROR,
     503: SERVICE_UNAVAILABLE,
 }
+
+# --- Accounts and authentication ---------------------------------------------
+EMAIL_ALREADY_REGISTERED: Final = "Un compte existe déjà avec cette adresse e-mail."
+INVALID_CREDENTIALS: Final = "Adresse e-mail ou mot de passe incorrect."
+SESSION_EXPIRED: Final = "Votre session a expiré. Veuillez vous reconnecter."
+ACCOUNT_DISABLED: Final = "Ce compte est désactivé. Contactez un administrateur."
+CURRENT_PASSWORD_INVALID: Final = "Le mot de passe actuel est incorrect."
+PASSWORD_SAME_AS_OLD: Final = "Le nouveau mot de passe doit être différent de l’actuel."
+PASSWORD_CONTAINS_EMAIL: Final = "Le mot de passe ne doit pas contenir votre adresse e-mail."
+PASSWORD_TOO_SIMPLE: Final = "Le mot de passe doit contenir au moins une lettre et un chiffre."
+CSRF_FAILED: Final = "La vérification de sécurité a échoué. Rechargez la page et réessayez."
+TOO_MANY_LOGIN_ATTEMPTS: Final = "Trop de tentatives de connexion. Réessayez dans quelques minutes."
+
+# --- Password reset -----------------------------------------------------------
+PASSWORD_RESET_REQUESTED: Final = (
+    "Si un compte correspond à cette adresse, un e-mail de réinitialisation vient d’être envoyé."
+)
+PASSWORD_RESET_INVALID: Final = (
+    "Ce lien de réinitialisation est invalide ou a expiré. Faites une nouvelle demande."
+)
+
+# --- Profile ------------------------------------------------------------------
+INTEREST_INVALID: Final = "Chaque centre d’intérêt doit contenir entre 1 et 50 caractères."
+DISPLAY_NAME_BLANK: Final = "Le nom affiché ne peut pas être vide."
+
+# --- Administration -----------------------------------------------------------
+USER_NOT_FOUND: Final = "Utilisateur introuvable."
+CANNOT_CHANGE_OWN_ROLE: Final = "Vous ne pouvez pas modifier votre propre rôle."
+CANNOT_DEACTIVATE_SELF: Final = "Vous ne pouvez pas désactiver votre propre compte."
+
+# --- E-mail subjects ----------------------------------------------------------
+EMAIL_SUBJECT_WELCOME: Final = "Bienvenue sur la plateforme d’apprentissage"
+EMAIL_SUBJECT_PASSWORD_RESET: Final = "Réinitialisation de votre mot de passe"

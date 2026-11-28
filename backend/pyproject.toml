@@ -12,6 +12,9 @@ dependencies = [
     "alembic>=1.16",
     "pydantic-settings>=2.11",
     "email-validator>=2.2",
+    "pwdlib[argon2]>=0.2.1",
+    "aiosmtplib>=4.0",
+    "jinja2>=3.1",
 ]
 
 [dependency-groups]
@@ -56,7 +59,12 @@ select = [
 ignore = ["RUF001", "RUF002", "RUF003"]  # French typography uses ’ « » on purpose
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101"]  # assert is the point of a test
+# S101: assert is the point of a test. S105/S106: fixture passwords are fake.
+"tests/**" = ["S101", "S105", "S106"]
+# S105 flags constants whose *name* contains "password"; these are French
+# messages and URL paths, not credentials.
+"app/core/messages.py" = ["S105"]
+"app/services/notifications.py" = ["S105"]
 "migrations/**" = ["E501"]
 
 [tool.mypy]

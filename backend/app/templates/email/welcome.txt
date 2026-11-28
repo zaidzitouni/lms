@@ -1,0 +1,12 @@
+Bonjour {{ display_name }},
+
+Votre compte a bien été créé. Vous pouvez dès maintenant parcourir le
+catalogue, vous inscrire à des cours et recevoir des recommandations
+adaptées à vos centres d’intérêt.
+
+Accéder à la plateforme : {{ app_url }}
+
+Bon apprentissage !
+
+--
+Cet e-mail vous a été envoyé automatiquement, merci de ne pas y répondre.

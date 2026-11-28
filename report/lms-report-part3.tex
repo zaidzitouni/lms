@@ -1,0 +1,528 @@
+\documentclass[11pt,a4paper]{article}
+
+% ------------------------------------------------------------------
+%  Encoding, fonts, layout
+% ------------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm,headheight=14pt]{geometry}
+\usepackage{microtype}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,calc,backgrounds}
+\usepackage{hyperref}
+
+\setlength{\emergencystretch}{3em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\linespread{1.06}
+\setlist{itemsep=0.2em,topsep=0.3em}
+\renewcommand{\arraystretch}{1.25}
+
+% ------------------------------------------------------------------
+%  Colours
+% ------------------------------------------------------------------
+\definecolor{accent}{HTML}{0B6E69}
+\definecolor{codebg}{HTML}{F6F8FA}
+\definecolor{codeframe}{HTML}{D0D7DE}
+\definecolor{kw}{HTML}{8250DF}
+\definecolor{str}{HTML}{0A3069}
+\definecolor{cmt}{HTML}{6E7781}
+\definecolor{num}{HTML}{0550AE}
+\definecolor{notebg}{HTML}{EAF5F4}
+\definecolor{warnbg}{HTML}{FFF4E5}
+\definecolor{warnframe}{HTML}{D9822B}
+
+\hypersetup{colorlinks=true,linkcolor=accent,urlcolor=accent,citecolor=accent}
+
+% ------------------------------------------------------------------
+%  Headings, header/footer
+% ------------------------------------------------------------------
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.7em}
+\titlespacing*{\subsection}{0pt}{1.2em}{0.5em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyfoot[C]{\thepage}
+
+% ------------------------------------------------------------------
+%  Code listings
+% ------------------------------------------------------------------
+\lstdefinelanguage{JSON}{
+  morestring=[b]"
+}
+\lstdefinelanguage{Dockerfile}{
+  morekeywords={FROM,AS,RUN,COPY,WORKDIR,ENV,CMD,USER,EXPOSE,ARG,ENTRYPOINT},
+  sensitive=true, morecomment=[l]{\#}, morestring=[b]"
+}
+\lstdefinelanguage{nginx}{
+  morekeywords={server,listen,server_name,location,proxy_pass,proxy_set_header,
+    return,alias,root,ssl_certificate,ssl_certificate_key,client_max_body_size,
+    add_header,include,expires,proxy_read_timeout},
+  sensitive=true, morecomment=[l]{\#}, morestring=[b]"
+}
+\lstdefinelanguage{ini}{
+  morecomment=[l]{\#}, morecomment=[l]{;}, morestring=[b]",
+  moredelim=[s][\color{kw}\bfseries]{[}{]}
+}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{kw}\bfseries,
+  stringstyle=\color{str},
+  commentstyle=\color{cmt}\itshape,
+  numberstyle=\tiny\color{cmt},
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{codeframe}, framerule=0.4pt,
+  framesep=4pt, xleftmargin=6pt, xrightmargin=6pt,
+  aboveskip=0.8em, belowskip=0.6em,
+  columns=fullflexible, keepspaces=true,
+  breaklines=true, breakatwhitespace=true,
+  postbreak=\mbox{\textcolor{cmt}{$\hookrightarrow$}\space},
+  showstringspaces=false, tabsize=4, upquote=true,
+  captionpos=b,
+  % UTF-8 French characters inside listings (listings is byte-oriented)
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {ë}{{\"e}}1 {à}{{\`a}}1
+           {â}{{\^a}}1 {ç}{{\c{c}}}1 {î}{{\^i}}1 {ï}{{\"i}}1 {ô}{{\^o}}1
+           {ù}{{\`u}}1 {û}{{\^u}}1 {É}{{\'E}}1 {À}{{\`A}}1 {’}{{'}}1
+           {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1 {…}{{...}}1
+           {—}{{--}}1 {→}{{$\rightarrow$}}1
+}
+\lstdefinestyle{py}{language=Python,
+  morekeywords={async,await,self,None,True,False,yield,with,as},
+  emph={FastAPI,APIRouter,Depends,HTTPException,Annotated,BaseModel,Field,
+    Query,Request,UploadFile,BackgroundTasks,status},
+  emphstyle=\color{num}}
+\lstdefinestyle{sh}{language=bash,morekeywords={uv,pip,fastapi,sudo,git,docker,gcloud,alembic,pytest}}
+\lstdefinestyle{html}{language=HTML,morekeywords={block,endblock,extends,for,endfor,if,else,endif,url_for}}
+
+% ------------------------------------------------------------------
+%  Call-out boxes
+% ------------------------------------------------------------------
+\newtcolorbox{keyidea}[1][Key idea]{enhanced,breakable,colback=notebg,
+  colframe=accent,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  fonttitle=\bfseries\small,title={#1}}
+\newtcolorbox{pitfall}[1][Pitfall]{enhanced,breakable,colback=warnbg,
+  colframe=warnframe,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  fonttitle=\bfseries\small,title={#1}}
+
+% inline code: allow line breaks after underscores in long identifiers
+\newcommand{\codeunderscore}{\textunderscore\allowbreak}
+\newcommand{\code}[1]{\texorpdfstring{{\let\_\codeunderscore\texttt{#1}}}{#1}}
+\newcommand{\file}[1]{\texorpdfstring{{\let\_\codeunderscore\texttt{\color{accent}#1}}}{#1}}
+
+% ------------------------------------------------------------------
+%  TikZ styles shared by all report parts
+% ------------------------------------------------------------------
+\tikzset{
+  box/.style={draw=accent, fill=notebg, rounded corners=2pt, thick,
+    minimum height=9mm, minimum width=26mm, align=center, font=\small},
+  store/.style={draw=accent, fill=white, thick, cylinder, shape border rotate=90,
+    aspect=0.25, minimum height=12mm, minimum width=20mm, align=center, font=\small},
+  ext/.style={draw=cmt, dashed, rounded corners=2pt, minimum height=9mm,
+    minimum width=26mm, align=center, font=\small},
+  flow/.style={-{Stealth[length=2.2mm]}, thick, draw=black!70},
+  lbl/.style={font=\scriptsize, fill=white, inner sep=1pt},
+  group/.style={draw=codeframe, rounded corners=4pt, inner sep=3mm},
+}
+\newcommand{\reportpart}[2]{%
+  \fancyhead[L]{\small LMS \& Recommender Systems --- Technical Report}%
+  \fancyhead[R]{\small Part #1 of 9}%
+  \title{\color{accent}\bfseries LMS with Recommender Systems\\[0.3em]
+    \Large Technical Report --- Part #1: #2}%
+  \author{Project Technical Report}%
+}
+\reportpart{3}{Accounts, Authentication and Security}
+\date{Version 0.1 --- Step 2 (accounts and security)}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\begin{abstract}
+\noindent This part documents how the LMS identifies users and protects their accounts: the user model, Argon2id password storage and policy, server-side sessions carried by an HttpOnly cookie with sliding renewal, a three-layer defence against cross-site request forgery, role-based authorisation expressed as FastAPI dependencies, brute-force throttling, and an account-recovery flow that resists enumeration and sends French e-mails. It closes with the API surface, the test evidence and a comparison with the original project. The conventions it relies on (settings, database sessions, error format, test harness) are described in Part~2.
+\end{abstract}
+
+\setcounter{tocdepth}{2}
+\tableofcontents
+\newpage
+
+% ==================================================================
+\section{Scope and Design Goals}
+% ==================================================================
+
+Step~2 turns the empty backend into one with real users. Four goals guided the design:
+
+\begin{enumerate}
+  \item \textbf{Nothing stolen from the database is usable}: no password, session token or reset token is stored in a form that can be replayed.
+  \item \textbf{Revocation is immediate}: logging out, changing a password or deactivating an account takes effect on the very next request, on every device.
+  \item \textbf{Errors are safe and French}: failures never reveal whether an account exists, and every message a user sees is a French sentence from the message catalogue.
+  \item \textbf{Authorisation is declarative}: a route states the role it requires in its signature, and the rule is implemented exactly once.
+\end{enumerate}
+
+\subsection{New modules}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Module} & \textbf{Responsibility} \\
+\midrule
+\file{models/user.py}, \file{models/auth.py} & Users, login sessions, password-reset tokens \\
+\file{core/security.py} & Argon2id hashing, random tokens, digests, constant-time comparison \\
+\file{core/rate\_limit.py} & Sliding-window limiter \\
+\file{core/email.py}, \file{templates/email/} & French templates, SMTP and in-memory mailers \\
+\file{services/users.py}, \file{services/sessions.py}, \file{services/auth.py} & Business rules, free of HTTP concerns \\
+\file{api/cookies.py}, \file{api/csrf.py}, \file{api/deps.py} & Cookie attributes, CSRF check, authentication and role dependencies \\
+\file{api/routes/auth.py}, \file{me.py}, \file{admin\_users.py} & Endpoints \\
+\file{cli.py} & \code{create-admin} command \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ==================================================================
+\section{Threat Model}
+% ==================================================================
+
+Every decision in the following sections answers one of these threats:
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Threat} & \textbf{Mitigation} \\
+\midrule
+Database or backup leak & Argon2id password hashes; only SHA-256 digests of session and reset tokens are stored \\
+Session theft by injected script (XSS) & Session token in an \code{HttpOnly} cookie, unreadable by JavaScript \\
+Cross-site request forgery & \code{SameSite=Lax}, \code{Origin} check and a double-submit token on every mutation \\
+Password guessing & Sliding-window throttling per e-mail address and per IP address \\
+Account enumeration & Identical answers and timing for unknown e-mails, at login and on reset requests \\
+Stolen or forgotten session & Server-side sessions: revoked on logout, password change, reset and deactivation \\
+Reset-link abuse & Random single-use tokens valid for 60 minutes, links built from configuration \\
+Privilege escalation & Roles checked by dependencies, \code{extra="forbid"} on every input schema \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ==================================================================
+\section{User Model}
+% ==================================================================
+
+\begin{lstlisting}[style=py]
+class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    __tablename__ = "users"
+    email: Mapped[str] = mapped_column(CITEXT, unique=True, nullable=False)
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    display_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    role: Mapped[UserRole] = mapped_column(_enum_column(UserRole, "user_role"),
+                                           server_default="learner", nullable=False)
+    is_active: Mapped[bool] = mapped_column(server_default=text("true"))
+    level: Mapped[LearnerLevel | None] = mapped_column(
+        _enum_column(LearnerLevel, "learner_level"))
+    interests: Mapped[list[str]] = mapped_column(ARRAY(String(50)),
+                                                 server_default=text("'{}'"))
+    last_login_at: Mapped[datetime | None]
+    password_changed_at: Mapped[datetime | None]
+\end{lstlisting}
+
+\begin{description}[style=nextline,leftmargin=1.5em]
+  \item[Case-insensitive e-mail] \code{citext} makes the unique index ignore letter case, so \code{Alice@x.fr} and \code{alice@x.fr} cannot coexist. The guarantee is enforced by the database, not by every query remembering to call \code{lower()}.
+  \item[Roles and levels] \code{learner}, \code{instructor}, \code{admin}; \code{beginner}, \code{intermediate}, \code{advanced}. They are stored as \code{VARCHAR} with a \code{CHECK} constraint rather than a native PostgreSQL \code{ENUM}, which would need \code{ALTER TYPE} migrations to evolve. Values are English, and French labels are a presentation concern of the frontend.
+  \item[Interests as an array] The original stored interests as untyped JSON. A \code{text[]} column is typed, indexable and directly usable by the recommenders. Input is normalised: whitespace collapsed, case-insensitive duplicates removed, at most 15 entries of 1--50 characters.
+  \item[Reviewed migration] Migration \code{0002} was autogenerated, reviewed, given a descriptive docstring, and tested by upgrade, downgrade and re-upgrade. A second autogeneration then reports no drift between models and schema.
+\end{description}
+
+% ==================================================================
+\section{Password Storage and Policy}
+% ==================================================================
+
+\subsection{Argon2id}
+
+\begin{lstlisting}[style=py]
+_password_hash = PasswordHash.recommended()                 # Argon2id
+_DUMMY_HASH = _password_hash.hash("dummy-password-for-constant-time-checks")
+
+def verify_password(password: str, stored_hash: str | None) -> PasswordCheck:
+    if stored_hash is None:                         # unknown e-mail address
+        _password_hash.verify(password, _DUMMY_HASH)
+        return PasswordCheck(valid=False)
+    valid, upgraded = _password_hash.verify_and_update(password, stored_hash)
+    return PasswordCheck(valid=valid, upgraded_hash=upgraded)
+\end{lstlisting}
+
+Argon2id is memory-hard, which makes GPU and ASIC brute force expensive. Each hash embeds its salt and parameters. \code{verify\_and\_update} returns a new hash when the stored one uses outdated parameters, so strengthening the parameters later upgrades accounts transparently at their next login. When the e-mail is unknown, a full verification still runs against a dummy hash, so response time does not reveal whether an account exists.
+
+\subsection{Policy}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Rule} & \textbf{Rationale} \\
+\midrule
+10 to 128 characters & Length is the strongest factor (NIST SP 800-63B); the upper bound prevents hashing very long inputs as a denial of service \\
+At least one letter and one digit & Rejects purely numeric or dictionary-word passwords without imposing complex composition rules \\
+Must not contain the e-mail's local part & Rejects the most guessable personal choice (``alice2026'' for \code{alice@\ldots}) \\
+Must differ from the current password & Applied on password change \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Rules that depend only on the value are schema validators, so they fail with the usual French 422 format and point at the field. Rules that need account context (e-mail, current hash) live in the service and raise \code{InvalidInputError} with a stable code such as \code{password\_contains\_email}.
+
+% ==================================================================
+\section{Server-Side Sessions}
+% ==================================================================
+
+\subsection{Why opaque sessions rather than JWT}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+ & \textbf{Opaque token + server-side session} & \textbf{Self-contained JWT} \\
+\midrule
+Revocation & Immediate: delete the row & Only at expiry, unless a deny-list is kept \\
+Storage per request & One indexed lookup & None \\
+Contents visible to the client & None & Claims are readable \\
+Fit for this project & Logout, password change, deactivation and participant deletion must take effect immediately & Suited to stateless, cross-service tokens \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The LMS is a single application with a database on every request anyway, so the one lookup costs little, while immediate revocation is a hard requirement.
+
+\subsection{Life cycle}
+
+\begin{center}
+\begin{tikzpicture}[node distance=7mm and 9mm]
+  \node[box] (create) {Create\\\small login, register};
+  \node[box, right=of create] (resolve) {Resolve\\\small each request};
+  \node[box, right=of resolve] (renew) {Renew\\\small $< \tfrac{1}{2}$ lifetime left};
+  \node[box, below=10mm of resolve] (revoke) {Revoke\\\small delete row};
+  \draw[flow] (create) -- (resolve);
+  \draw[flow] (resolve) -- (renew);
+  \draw[flow] (renew.north) to[bend right=30] node[lbl, above]{next request} (resolve.north);
+  \draw[flow] (resolve) -- node[lbl, right]{expired / inactive} (revoke);
+  \node[ext, below=10mm of create, minimum width=24mm] (events) {logout, password,\\reset, deactivation};
+  \draw[flow] (events) -- (revoke);
+\end{tikzpicture}
+\end{center}
+
+\begin{itemize}
+  \item \textbf{Creation} generates 256 random bits (\code{secrets.token\_urlsafe(32)}). The browser receives the token; the \code{auth\_sessions} table receives its SHA-256 digest, the expiry, the user agent and the IP address. A fast hash suffices, because a 256-bit random value cannot be brute-forced.
+  \item \textbf{Resolution} hashes the cookie value and looks it up with a join on the user. An expired session or an inactive user deletes the row and answers 401 with the code \code{session\_expired}.
+  \item \textbf{Sliding renewal}: with lifetime $L$ (7 days by default), a session whose remaining validity drops below $L/2$ is extended to $\text{now} + L$, and the cookie is re-sent. An active learner is never logged out mid-course, while an abandoned session dies after at most one lifetime. \code{last\_seen\_at} is written at most every five minutes, to avoid one \code{UPDATE} per request.
+  \item \textbf{Revocation} deletes rows: one on logout; all but the current one on password change or ``log out of other devices''; all on password reset and on deactivation by an administrator.
+\end{itemize}
+
+\subsection{Cookies}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lllX@{}}
+\toprule
+\textbf{Cookie} & \textbf{HttpOnly} & \textbf{SameSite} & \textbf{Content and purpose} \\
+\midrule
+\code{lms\_session} & yes & Lax & Session token; expires with the session \\
+\code{lms\_csrf} & no & Lax & CSRF token, deliberately readable by the frontend \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Both cookies carry \code{Secure} whenever \code{COOKIE\_SECURE} is set, and always in production regardless of the setting. A fresh CSRF token is issued at every login and logout, which defeats token fixation.
+
+% ==================================================================
+\section{CSRF Protection}
+% ==================================================================
+
+Because browsers attach cookies automatically, a malicious page could submit \code{POST /api/me/password} with a logged-in learner's credentials. Every \code{POST}, \code{PUT}, \code{PATCH} and \code{DELETE} must pass three checks:
+
+\begin{enumerate}
+  \item \textbf{SameSite=Lax}: modern browsers do not attach the cookies to cross-site POST requests at all.
+  \item \textbf{Origin check}: when the browser sends an \code{Origin} header, which it does for every mutating request, it must be the frontend origin (from \code{FRONTEND\_URL}) or the API's own origin.
+  \item \textbf{Double-submit token}: the \code{X-CSRF-Token} header must equal the \code{lms\_csrf} cookie, compared in constant time. A foreign site can make the browser \emph{send} the cookie but cannot \emph{read} it, so it cannot produce the header.
+\end{enumerate}
+
+\begin{lstlisting}[style=py]
+async def verify_csrf(request: Request, settings: SettingsDep,
+                      header_token: Annotated[str | None, Security(csrf_header)]) -> None:
+    if request.method in SAFE_METHODS:
+        return
+    origin = request.headers.get("origin")
+    if origin is not None:
+        own_origin = f"{request.url.scheme}://{request.url.netloc}"
+        if origin not in {settings.frontend_origin, own_origin}:
+            raise _csrf_error()
+    cookie_token = request.cookies.get(CSRF_COOKIE)
+    if not cookie_token or not header_token or not tokens_match(cookie_token, header_token):
+        raise _csrf_error()
+
+api_router = APIRouter(prefix="/api", dependencies=[Depends(verify_csrf)])
+\end{lstlisting}
+
+The check is a dependency of the top-level router, so no route can be added without it. It is a dependency rather than a middleware for a second reason: exceptions raised in a dependency go through the normal handlers, which produce the French message and the \code{csrf\_failed} code. The header is declared as a security scheme, so \code{/api/docs} shows an \emph{Authorize} field where a developer pastes the value returned by \code{GET /api/auth/csrf}.
+
+% ==================================================================
+\section{Authorisation as Dependencies}
+% ==================================================================
+
+\begin{center}
+\begin{tikzpicture}[node distance=6mm and 7mm, font=\small]
+  \node[box, minimum width=20mm] (cookie) {\code{lms\_session}};
+  \node[box, right=of cookie, minimum width=24mm] (ctx) {\code{get\_auth\_context}};
+  \node[box, right=of ctx, minimum width=24mm] (user) {\code{CurrentUser}};
+  \node[box, right=of user, minimum width=26mm] (role) {\code{require\_roles(...)}};
+  \node[box, below=of ctx, minimum width=24mm] (db) {\code{DbSession}};
+  \draw[flow] (cookie) -- (ctx); \draw[flow] (ctx) -- (user); \draw[flow] (user) -- (role);
+  \draw[flow] (db) -- (ctx);
+  \node[lbl, below=1mm of user] {401 if absent};
+  \node[lbl, below=1mm of role] {403 if wrong role};
+\end{tikzpicture}
+\end{center}
+
+\begin{lstlisting}[style=py]
+def require_roles(*roles: UserRole) -> Callable[[User], Awaitable[User]]:
+    allowed = frozenset(roles)
+    async def dependency(user: CurrentUser) -> User:
+        if user.role not in allowed:
+            raise PermissionDeniedError()
+        return user
+    return dependency
+
+AdminUser = Annotated[User, Depends(require_roles(UserRole.ADMIN))]
+StaffUser = Annotated[User, Depends(require_roles(UserRole.INSTRUCTOR, UserRole.ADMIN))]
+\end{lstlisting}
+
+A route states its requirement in its signature (\code{admin: AdminUser}), and the rule is implemented once. The administration router additionally declares the admin guard at router level, so a future route cannot forget it. The distinction between \textbf{401} (nobody is logged in) and \textbf{403} (logged in, insufficient role) is consistent everywhere. In the original, the same three-line admin check was copied into three modules.
+
+% ==================================================================
+\section{Brute-Force Throttling}
+% ==================================================================
+
+A sliding-window limiter counts failed attempts per key inside a moving window. A login checks two keys, the e-mail address and the client IP, and is refused with \textbf{429} and a \code{Retry-After} header once either reaches the limit (5 failures in 15 minutes by default). A successful login resets the e-mail counter but not the IP counter, so an attacker cannot reset the limit by logging into their own account. Password-reset requests are limited to 3 per window, which keeps the endpoint from being used to flood an inbox.
+
+The limiter keeps its state in process memory, which is adequate for the single API instance of the pilot. Its three-method interface (\code{retry\_after}, \code{record}, \code{reset}) is the seam for a shared Redis implementation if the API is ever scaled horizontally. Its tests use an injected clock, so they need no sleeping.
+
+% ==================================================================
+\section{Account Recovery}
+% ==================================================================
+
+\begin{center}
+\begin{tikzpicture}[x=1cm, y=-0.72cm, font=\small]
+  \foreach \x/\n in {0/Browser, 5/API, 10/Mailbox} {
+    \node[box, minimum width=20mm] at (\x, 0) {\n};
+    \draw[codeframe, thick] (\x, 0.6) -- (\x, 7.6);
+  }
+  \draw[flow] (0,1.3) -- node[lbl, above]{\code{POST /auth/password-reset}} (5,1.3);
+  \draw[flow] (5,2.3) -- node[lbl, above]{202, same message for everyone} (0,2.3);
+  \draw[flow, dashed] (5,3.1) -- node[lbl, above]{background: French e-mail with link} (10,3.1);
+  \draw[flow] (10,4.2) -- node[lbl, above, pos=0.7]{user opens the link (token in URL)} (0,4.2);
+  \draw[flow] (0,5.3) -- node[lbl, above]{\code{POST .../confirm} (token, password)} (5,5.3);
+  \node[lbl, align=left, anchor=west] at (5.2,6.2) {lock row, check unused and unexpired,\\set password, mark used, revoke sessions};
+  \draw[flow] (5,7.2) -- node[lbl, above]{204 --- log in with the new password} (0,7.2);
+\end{tikzpicture}
+\end{center}
+
+\begin{itemize}
+  \item \textbf{No enumeration}: unknown and inactive addresses receive the same 202 response and message as real ones; only real ones receive an e-mail.
+  \item \textbf{Unguessable, short-lived, single-use}: a 256-bit token is valid for 60 minutes, and the database keeps only its digest. Confirmation locks the token row (\code{SELECT ... FOR UPDATE}), so two simultaneous clicks cannot both succeed. A new request deletes the user's earlier tokens, so only the latest e-mail works.
+  \item \textbf{Every session revoked}: whoever knew the old password loses access. The user is \emph{not} logged in automatically. Signing in with the new password confirms it, and the reset endpoint never creates a session.
+  \item \textbf{Link built from configuration}: the URL uses \code{FRONTEND\_URL}, never the request's \code{Host} header, which a client controls (host-header poisoning). Frontend routes are user-facing and therefore French: \code{/reinitialiser-mot-de-passe?token=...}.
+\end{itemize}
+
+\subsection{E-mail delivery}
+
+E-mails are rendered from Jinja2 templates in French, each with a plain-text body and an HTML alternative. The HTML uses inline styles and a table layout, because mail clients ignore style sheets. Autoescaping protects the HTML from user-supplied values such as display names, and \code{StrictUndefined} turns a missing variable into an error instead of an empty string. Delivery runs as a FastAPI background task after the response is sent, so a slow SMTP server never delays the request. A failure is logged without the message body, which may contain a token. In development every message lands in Mailpit. The \code{Mailer} protocol has two implementations: \code{SmtpMailer} for real delivery and \code{MemoryMailer}, which the tests inspect.
+
+% ==================================================================
+\section{API Surface after Step 2}
+% ==================================================================
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}llX@{}}
+\toprule
+\textbf{Method and path} & \textbf{Access} & \textbf{Purpose} \\
+\midrule
+\code{GET /api/auth/csrf} & public & Issue or return the CSRF token \\
+\code{POST /api/auth/register} & public & Create a learner account and log in (201); welcome e-mail \\
+\code{POST /api/auth/login} & public & Log in (throttled) \\
+\code{POST /api/auth/logout} & public & Revoke this session; idempotent (204) \\
+\code{POST /api/auth/password-reset} & public & Request a reset e-mail (202, throttled) \\
+\code{POST /api/auth/password-reset/confirm} & token & Set a new password (204) \\
+\code{GET}, \code{PATCH /api/me} & user & Read or partially update one's profile \\
+\code{PUT /api/me/password} & user & Change password; other sessions revoked \\
+\code{DELETE /api/me/sessions} & user & Log out of every other device \\
+\code{GET /api/admin/users} & admin & Paginated list, accent-insensitive search, role filter \\
+\code{GET}, \code{PATCH /api/admin/users/\{id\}} & admin & Inspect; change role or activation \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The first administrator is created by an explicit command, \code{make admin} (\code{python -m app.cli create-admin}), which reads \code{ADMIN\_EMAIL} and either \code{ADMIN\_PASSWORD} or an interactive prompt. The original granted administrator rights at every API start-up from environment variables. A server start should never silently change privileges. The command is idempotent and promotes an existing account without asking for a password.
+
+% ==================================================================
+\section{Verification of Step 2}
+% ==================================================================
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lcX@{}}
+\toprule
+\textbf{Module} & \textbf{Tests} & \textbf{Covers} \\
+\midrule
+\file{test\_auth.py} & 19 & CSRF token, registration and cookie attributes, duplicate e-mails, password policy, generic login failure, 401 codes, logout revocation, missing, wrong and foreign-origin CSRF, expiry, sliding renewal, deactivation, throttling \\
+\file{test\_account.py} & 10 & Partial profile update and normalisation, French validation, no role self-assignment, password change rules and revocation of other devices, complete reset flow, enumeration resistance, expiry, invalidation of earlier links, throttling \\
+\file{test\_admin\_users.py} & 6 & 401 and 403 by role, pagination, accent-insensitive search, promotion and immediate deactivation, self-lockout prevention, 404 and French UUID error, administrator command \\
+\file{test\_security\_units.py} & 4 & Salted Argon2 hashes, tokens, the limiter with a fake clock, HTML escaping in e-mails \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The complete suite has 62 tests and runs in about ten seconds, most of it spent in deliberately slow Argon2 hashing. The flow was also exercised against a running server with \code{curl} and a real SMTP sink: registration, the session cookie, a French CSRF refusal, a French validation error, and the reset e-mail with an accented display name delivered intact.
+
+% ==================================================================
+\section{Security Compared with the Original}
+% ==================================================================
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+\textbf{Aspect} & \textbf{Original} & \textbf{Rebuild} \\
+\midrule
+Token transport & Bearer header from JavaScript memory; a reload logs out & HttpOnly cookie; survives reloads \\
+CSRF & Not needed (bearer) & SameSite, Origin, double-submit token \\
+Session lifetime & Fixed 8 hours & 7 days, sliding, revocable \\
+Registration & Admin-created accounts only & Self-registration with policy and welcome e-mail \\
+Password reset & None & Enumeration-resistant e-mail flow \\
+Brute force & No protection & Throttling per e-mail and per IP \\
+Roles & Two; checks copied & Three; one dependency factory \\
+Admin bootstrap & At every start-up & Explicit idempotent command \\
+E-mail case & Lower-cased by convention & \code{citext} uniqueness in the database \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The original's timing-safe login with a dummy hash and its hashed session tokens were sound and are kept in this design.
+
+% ==================================================================
+\section{Summary}
+% ==================================================================
+
+Accounts are protected at every layer. Secrets are stored only as Argon2id hashes or SHA-256 digests. Sessions live on the server, travel in an HttpOnly cookie and can be revoked instantly. Mutations pass a three-layer CSRF defence that cannot be bypassed by a new route. Roles are enforced by one dependency factory. Guessing is throttled, and account recovery reveals nothing to strangers. Every user-facing message, e-mails included, is French. Part~4 builds the learning domain (courses, modules, lessons, enrolment) and the MinIO media integration on top of these accounts.
+
+\end{document}

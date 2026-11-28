@@ -94,6 +94,15 @@ class PermissionDeniedError(AppError):
     default_message = messages.FORBIDDEN
 
 
+class InvalidInputError(AppError):
+    """Well-formed input rejected by a business rule that needs context
+    (e.g. a password containing the account's e-mail address)."""
+
+    status_code = 422
+    code = "invalid_input"
+    default_message = messages.VALIDATION_FAILED
+
+
 class NotFoundError(AppError):
     status_code = 404
     code = "not_found"
@@ -104,6 +113,12 @@ class ConflictError(AppError):
     status_code = 409
     code = "conflict"
     default_message = messages.CONFLICT
+
+
+class TooManyRequestsError(AppError):
+    status_code = 429
+    code = "too_many_requests"
+    default_message = messages.TOO_MANY_REQUESTS
 
 
 class ServiceUnavailableError(AppError):

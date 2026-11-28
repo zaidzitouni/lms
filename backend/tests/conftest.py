@@ -22,7 +22,8 @@ import os
 os.environ["APP_ENV"] = "test"
 os.environ["POSTGRES_DB"] = os.environ.get("POSTGRES_TEST_DB", "lms_test")
 
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator, Callable, Iterator
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from pathlib import Path
 
 import psycopg
@@ -35,8 +36,10 @@ from psycopg import sql
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
+from app.api.cookies import CSRF_HEADER
 from app.api.deps import get_db
 from app.core.config import Settings, get_settings
+from app.core.email import MemoryMailer
 from app.main import create_app
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -115,8 +118,15 @@ async def db_session(engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
 
 
 @pytest.fixture
-def app(settings: Settings, db_session: AsyncSession) -> Iterator[FastAPI]:
+def mailer() -> MemoryMailer:
+    """Captures every e-mail the application sends during a test."""
+    return MemoryMailer()
+
+
+@pytest.fixture
+def app(settings: Settings, db_session: AsyncSession, mailer: MemoryMailer) -> Iterator[FastAPI]:
     application = create_app(settings)
+    application.state.mailer = mailer
 
     async def override_get_db() -> AsyncIterator[AsyncSession]:
         yield db_session
@@ -126,9 +136,30 @@ def app(settings: Settings, db_session: AsyncSession) -> Iterator[FastAPI]:
     application.dependency_overrides.clear()
 
 
+ClientFactory = Callable[[], AbstractAsyncContextManager[AsyncClient]]
+
+
 @pytest.fixture
-async def client(app: FastAPI) -> AsyncIterator[AsyncClient]:
-    # raise_app_exceptions=False: let the 500 handler answer, as in production.
-    transport = ASGITransport(app=app, raise_app_exceptions=False)
-    async with AsyncClient(transport=transport, base_url="http://test") as http:
+def client_factory(app: FastAPI) -> ClientFactory:
+    """Open independent "browsers": each has its own cookie jar.
+
+    Each client fetches a CSRF token first and sends it on every request,
+    as the React application will do.
+    """
+
+    @asynccontextmanager
+    async def open_client() -> AsyncIterator[AsyncClient]:
+        # raise_app_exceptions=False: let the 500 handler answer, as in production.
+        transport = ASGITransport(app=app, raise_app_exceptions=False)
+        async with AsyncClient(transport=transport, base_url="http://test") as http:
+            token = (await http.get("/api/auth/csrf")).json()["csrf_token"]
+            http.headers[CSRF_HEADER] = token
+            yield http
+
+    return open_client
+
+
+@pytest.fixture
+async def client(client_factory: ClientFactory) -> AsyncIterator[AsyncClient]:
+    async with client_factory() as http:
         yield http

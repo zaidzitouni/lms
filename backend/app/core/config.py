@@ -18,8 +18,9 @@ from __future__ import annotations
 from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import urlsplit
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
@@ -60,6 +61,39 @@ class Settings(BaseSettings):
     postgres_test_db: str = "lms_test"
     database_echo: bool = False  # log every SQL statement (debugging only)
 
+    # --- Web front end -----------------------------------------------------------
+    #: Public address of the React application. Used to build links in e-mails
+    #: (never derived from request headers, which a client can forge) and as
+    #: the trusted origin for CSRF checks.
+    frontend_url: str = "http://localhost:5173"
+
+    # --- Sessions and cookies (names are constants in app/api/cookies.py) ----
+    session_lifetime_hours: int = Field(default=24 * 7, ge=1, le=24 * 90)
+    #: Send cookies over HTTPS only. Always on in production (see property).
+    cookie_secure: bool = False
+
+    # --- Passwords and account recovery --------------------------------------
+    password_reset_lifetime_minutes: int = Field(default=60, ge=5, le=24 * 60)
+    #: Failed logins allowed per e-mail address and per IP inside the window.
+    login_max_attempts: int = Field(default=5, ge=1)
+    login_window_minutes: int = Field(default=15, ge=1)
+    #: Password-reset requests allowed per e-mail address and per IP.
+    password_reset_max_requests: int = Field(default=3, ge=1)
+
+    # --- Outgoing e-mail (Mailpit in development) ----------------------------
+    smtp_host: str = "localhost"
+    smtp_port: int = 1025
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_start_tls: bool = False  # STARTTLS upgrade (port 587 with real providers)
+    smtp_use_tls: bool = False  # implicit TLS (port 465)
+    mail_from: str = "Plateforme d’apprentissage <no-reply@lms.local>"
+
+    # --- Administrator bootstrap (used by `make admin`) -----------------------
+    admin_email: str | None = None
+    admin_password: SecretStr | None = None
+    admin_display_name: str = "Administrateur"
+
     def database_url(self, *, database: str | None = None) -> URL:
         """Build the SQLAlchemy URL for the async psycopg driver.
 
@@ -78,6 +112,17 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.app_env is Environment.PRODUCTION
+
+    @property
+    def secure_cookies(self) -> bool:
+        """Production always uses Secure cookies, whatever the setting says."""
+        return self.cookie_secure or self.is_production
+
+    @property
+    def frontend_origin(self) -> str:
+        """``scheme://host[:port]`` of the front end, for Origin checks."""
+        parts = urlsplit(self.frontend_url)
+        return f"{parts.scheme}://{parts.netloc}"
 
 
 @lru_cache

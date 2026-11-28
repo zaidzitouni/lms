@@ -32,12 +32,17 @@ cp .env.example .env     # edit the secrets
 make doctor              # verify the environment
 make up                  # start PostgreSQL, MinIO, Mailpit
 make storage-check       # guided end-to-end MinIO test
+make install             # Python dependencies (uv sync)
+make migrate             # create/upgrade the database schema
+make admin               # create the first administrator (ADMIN_EMAIL)
+make api                 # API on http://localhost:8000/api/docs
 ```
 
 | Service        | URL                     |
 |----------------|-------------------------|
 | MinIO console  | http://localhost:9001   |
 | Mailpit inbox  | http://localhost:8025   |
+| API docs       | http://localhost:8000/api/docs |
 | PostgreSQL     | `localhost:5432`        |
 
 ## Roadmap
@@ -46,7 +51,7 @@ make storage-check       # guided end-to-end MinIO test
 |---|---|---|
 | 0 | Environment, infrastructure, MinIO basics | done |
 | 1 | Backend foundations | done |
-| 2 | Accounts and security | |
+| 2 | Accounts and security | done |
 | 3 | Learning domain (courses, modules, lessons, enrolment) | |
 | 4 | MinIO integration (presigned upload/download) | |
 | 5 | React foundations | |

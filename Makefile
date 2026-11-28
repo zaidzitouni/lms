@@ -3,7 +3,7 @@
 
 .DEFAULT_GOAL := help
 .PHONY: help doctor up down ps logs storage-check reset-data \
-        install api migrate migration db-shell test lint format check
+        install api migrate migration admin db-shell test lint format check
 
 BACKEND := cd backend &&
 
@@ -49,6 +49,9 @@ migrate: ## Apply all database migrations
 
 migration: ## Draft a migration from the models: make migration m="add users"
 	$(BACKEND) uv run alembic revision --autogenerate -m "$(m)"
+
+admin: ## Create (or promote) the administrator from ADMIN_EMAIL in .env
+	$(BACKEND) uv run python -m app.cli create-admin
 
 test: ## Run the backend test suite
 	$(BACKEND) uv run pytest

@@ -16,11 +16,14 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api.deps import Limiters
 from app.api.router import api_router
 from app.core.config import Settings, get_settings
 from app.core.database import Database
+from app.core.email import SmtpMailer
 from app.core.errors import install_exception_handlers
 from app.core.logging import configure_logging
+from app.core.rate_limit import SlidingWindowLimiter
 
 API_DESCRIPTION = """
 API du système de gestion de l’apprentissage (LMS).
@@ -52,8 +55,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
         openapi_url=None if settings.is_production else "/api/openapi.json",
     )
+    # Everything the application owns lives on app.state, set in one place.
+    # Tests replace individual pieces (e.g. a MemoryMailer) after creation.
     app.state.settings = settings
     app.state.database = database
+    app.state.mailer = SmtpMailer(settings)
+    window = settings.login_window_minutes * 60
+    app.state.limiters = Limiters(
+        login=SlidingWindowLimiter(settings.login_max_attempts, window),
+        password_reset=SlidingWindowLimiter(settings.password_reset_max_requests, window),
+    )
 
     install_exception_handlers(app)
     app.include_router(api_router)

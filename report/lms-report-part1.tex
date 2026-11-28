@@ -141,7 +141,7 @@
 }
 \newcommand{\reportpart}[2]{%
   \fancyhead[L]{\small LMS \& Recommender Systems --- Technical Report}%
-  \fancyhead[R]{\small Part #1 of 8}%
+  \fancyhead[R]{\small Part #1 of 9}%
   \title{\color{accent}\bfseries LMS with Recommender Systems\\[0.3em]
     \Large Technical Report --- Part #1: #2}%
   \author{Project Technical Report}%
@@ -196,7 +196,7 @@ Developer documentation and this report & English \\
 
 \subsection{Structure of the report}
 
-The report is split into eight standalone documents so that each compiles quickly. Each part is completed when the corresponding development steps are finished.
+The report is split into nine standalone documents so that each compiles quickly. Each part is completed when the corresponding development steps are finished.
 
 \begin{center}
 \begin{tabularx}{\linewidth}{@{}clX@{}}
@@ -204,13 +204,14 @@ The report is split into eight standalone documents so that each compiles quickl
 \textbf{Part} & \textbf{Steps} & \textbf{Content} \\
 \midrule
 1 & 0 & Overview, analysis of the original system, architecture, technology choices, environment \\
-2 & 1--2 & Backend foundations, data model, authentication and security \\
-3 & 3--4 & Learning domain, catalogue API, MinIO integration \\
-4 & 5--6, 8 & Frontend architecture and implementation (React) \\
-5 & 7 & Interaction tracking, progress and learning analytics \\
-6 & 9 & Recommender systems I: framework, baselines, content-based methods \\
-7 & 10--11 & Recommender systems II: collaborative, rule-based, hybrid; offline evaluation \\
-8 & 12 & Testing, deployment, improvements over the original, final architecture \\
+2 & 1 & Backend foundations: workspace, configuration, async data layer, migrations, errors, testing \\
+3 & 2 & Accounts, authentication, sessions, CSRF, authorisation, account recovery \\
+4 & 3--4 & Learning domain, catalogue API, MinIO integration \\
+5 & 5--6, 8 & Frontend architecture and implementation (React) \\
+6 & 7 & Interaction tracking, progress and learning analytics \\
+7 & 9 & Recommender systems I: framework, baselines, content-based methods \\
+8 & 10--11 & Recommender systems II: collaborative, rule-based, hybrid; offline evaluation \\
+9 & 12 & Testing, deployment, improvements over the original, final architecture \\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -400,7 +401,7 @@ Reproducibility & Locked dependencies (\file{uv.lock}, \file{package-lock.json})
 
 \subsection{Constraints}
 
-Development takes place on Windows~11 with Ubuntu under WSL~2. Every Python operation uses \code{uv}. The developer is experienced with Python and FastAPI but new to React and MinIO, so those parts are introduced from first principles, both in the guides and in Part~4 of this report.
+Development takes place on Windows~11 with Ubuntu under WSL~2. Every Python operation uses \code{uv}. The developer is experienced with Python and FastAPI but new to React and MinIO, so those parts are introduced from first principles, both in the guides and in Part~5 of this report.
 
 % ==================================================================
 \section{Target Architecture}
@@ -500,7 +501,7 @@ Dependencies point downwards only. FastAPI dependencies (\code{Depends}) inject 
 \end{tikzpicture}
 \end{center}
 
-Compared with the original, which streamed uploads through the API, the large transfer of step~3 bypasses the application server entirely. The verification of step~5 keeps the original's guarantee that the stored object really is an MP4 or a PDF. Part~3 details the bucket policy and the restricted credentials used by the API.
+Compared with the original, which streamed uploads through the API, the large transfer of step~3 bypasses the application server entirely. The verification of step~5 keeps the original's guarantee that the stored object really is an MP4 or a PDF. Part~4 details the bucket policy and the restricted credentials used by the API.
 
 \subsection{Authentication strategy}
 
@@ -564,7 +565,7 @@ The rebuild takes three measures:
 \begin{enumerate}
   \item For \textbf{local development}, it uses Chainguard's free MinIO image, rebuilt from source and regularly patched \cite{chainguard-minio}.
   \item The application depends only on the \textbf{S3 protocol}, through \code{boto3} and a small storage interface. AWS S3, Cloudflare R2, Garage, SeaweedFS or a maintained MinIO distribution can replace it by configuration alone.
-  \item Part~8 discusses production storage options explicitly rather than assuming MinIO.
+  \item Part~9 discusses production storage options explicitly rather than assuming MinIO.
 \end{enumerate}
 
 % ==================================================================
@@ -669,7 +670,7 @@ Each step is reviewed before the next one starts. The code of a step comes with 
 \section{Summary}
 % ==================================================================
 
-The original Learning Recsys Lab has strong foundations in its metric definitions, ingestion guarantees, transparency and data ethics, but its code is dense, synchronous and monolithic, its frontend has no routing or persistent sessions, half of its declared recommender families are empty, and several documented features do not exist. The rebuild keeps the foundations and replaces the implementation. It adds a real learning domain, an async layered backend, a recommender library independent of the web framework, direct-to-storage media transfers, cookie-based sessions with CSRF protection, and complete French localisation. The development environment, WSL~2 with \code{uv}, Node.js and Docker-managed services, is in place and verified. The next part covers the backend foundations, the data model and security.
+The original Learning Recsys Lab has strong foundations in its metric definitions, ingestion guarantees, transparency and data ethics, but its code is dense, synchronous and monolithic, its frontend has no routing or persistent sessions, half of its declared recommender families are empty, and several documented features do not exist. The rebuild keeps the foundations and replaces the implementation. It adds a real learning domain, an async layered backend, a recommender library independent of the web framework, direct-to-storage media transfers, cookie-based sessions with CSRF protection, and complete French localisation. The development environment, WSL~2 with \code{uv}, Node.js and Docker-managed services, is in place and verified. The next two parts cover the backend foundations (Part~2) and accounts and security (Part~3).
 
 \begin{thebibliography}{9}
 \bibitem{chainguard-minio} Chainguard, \emph{Secure and Free MinIO Chainguard Containers}. \url{https://www.chainguard.dev/unchained/secure-and-free-minio-chainguard-containers}

@@ -141,20 +141,20 @@
 }
 \newcommand{\reportpart}[2]{%
   \fancyhead[L]{\small LMS \& Recommender Systems --- Technical Report}%
-  \fancyhead[R]{\small Part #1 of 8}%
+  \fancyhead[R]{\small Part #1 of 9}%
   \title{\color{accent}\bfseries LMS with Recommender Systems\\[0.3em]
     \Large Technical Report --- Part #1: #2}%
   \author{Project Technical Report}%
 }
-\reportpart{2}{Backend Foundations, Data Layer and Security}
-\date{Version 0.1 --- Step 1 (foundations). Security chapters follow in step 2.}
+\reportpart{2}{Backend Foundations and Data Layer}
+\date{Version 0.2 --- Step 1 (backend foundations)}
 
 \begin{document}
 \maketitle
 \thispagestyle{fancy}
 
 \begin{abstract}
-\noindent This part documents the foundations of the FastAPI backend: project and dependency management with a \code{uv} workspace, the application factory, typed configuration, the asynchronous database layer, schema migrations with Alembic, a uniform error model with complete French localisation of validation errors, health checks, and the testing strategy. Each section explains the design decision, shows the essential code, and contrasts it with the original implementation. Authentication, sessions, CSRF protection and roles complete this part in step~2.
+\noindent This part documents the foundations of the FastAPI backend: project and dependency management with a \code{uv} workspace, the application factory, typed configuration, the asynchronous database layer, schema migrations with Alembic, a uniform error model with complete French localisation of validation errors, health checks, and the testing strategy. Each section explains the design decision, shows the essential code, and contrasts it with the original implementation.
 \end{abstract}
 
 \setcounter{tocdepth}{2}
@@ -295,7 +295,7 @@ The engine is created in the factory rather than in the lifespan, because the HT
 
 \subsection{The \texttt{/api} prefix}
 
-Every route is mounted under \code{/api}. In development the Vite server proxies \code{/api} to Uvicorn; in production a reverse proxy does the same. The browser therefore sees a \emph{single origin} for the React application and the API. Same-origin requests need no CORS configuration, and the session cookie introduced in step~2 stays first-party. The original rewrote \code{/api/x} to \code{/x} in its proxy, so the paths in its API documentation differed from the paths the browser used. That mismatch disappears.
+Every route is mounted under \code{/api}. In development the Vite server proxies \code{/api} to Uvicorn; in production a reverse proxy does the same. The browser therefore sees a \emph{single origin} for the React application and the API. Same-origin requests need no CORS configuration, and the session cookie (Part~3) stays first-party. The original rewrote \code{/api/x} to \code{/x} in its proxy, so the paths in its API documentation differed from the paths the browser used. That mismatch disappears.
 
 % ==================================================================
 \section{Configuration}
@@ -651,9 +651,9 @@ Static analysis & None configured & Ruff and mypy (strict) \\
 \end{center}
 
 % ==================================================================
-\section{Authentication and Security}
+\section{Summary}
 % ==================================================================
 
-\textit{This chapter is written in step~2.} It will cover the user model, Argon2 password hashing, self-registration, server-side sessions referenced by an HttpOnly cookie, CSRF protection, role-based authorisation dependencies, the administrator bootstrap, password reset through Mailpit, and the corresponding tests.
+The backend now has a reproducible \code{uv} workspace, an application factory free of import-time side effects, validated settings, an asynchronous and explicitly transactional database layer, migrations run as a deliberate step with sequential identifiers, one French error format for every failure, liveness and readiness checks, and a test suite that runs against a migrated PostgreSQL database with per-test rollback. Part~3 builds accounts and security on these foundations.
 
 \end{document}

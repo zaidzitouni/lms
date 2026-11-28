@@ -1,11 +1,17 @@
 """Settings behaviour and the initial migration."""
 
+from pathlib import Path
+
 import pytest
+from alembic.config import Config
+from alembic.script import ScriptDirectory
 from pydantic import SecretStr
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Environment, Settings
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
 
 
 def test_database_url_escapes_special_characters() -> None:
@@ -43,5 +49,6 @@ async def test_extensions_are_installed(db_session: AsyncSession) -> None:
 
 @pytest.mark.anyio
 async def test_database_is_at_latest_revision(db_session: AsyncSession) -> None:
+    script = ScriptDirectory.from_config(Config(str(BACKEND_DIR / "alembic.ini")))
     result = await db_session.execute(text("SELECT version_num FROM alembic_version"))
-    assert result.scalar_one() == "0001"
+    assert result.scalar_one() == script.get_current_head()
