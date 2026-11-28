@@ -1,0 +1,77 @@
+# Local development infrastructure for the LMS.
+#
+# Only the *supporting services* run in Docker during development:
+#   - postgres : the relational database
+#   - minio    : S3-compatible object storage for videos and PDFs
+#   - mailpit  : a fake SMTP server that catches every outgoing e-mail
+#
+# The FastAPI backend and the React frontend run directly in WSL
+# (with `uv` and `npm`) so that code reloads instantly.
+#
+# Every port is bound to 127.0.0.1: the services are reachable from
+# your own machine (WSL and the Windows browser) but not from the network.
+#
+# Usage (from the repository root):
+#   docker compose up -d        start everything in the background
+#   docker compose ps           show the state of each service
+#   docker compose logs -f minio
+#   docker compose down         stop (data is kept in named volumes)
+
+name: lms
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-lms}
+      POSTGRES_USER: ${POSTGRES_USER:-lms}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env first}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # PostgreSQL 18 images expect the volume at /var/lib/postgresql
+      # (the data lives in a version-specific sub-directory).
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # One-shot helper: makes the MinIO data volume writable by the
+  # non-root user that hardened images typically run as (uid 65532).
+  # It exits immediately after running; this is expected.
+  minio-volume-init:
+    image: busybox:1.37
+    command: ["sh", "-c", "chown -R 65532:65532 /data"]
+    volumes:
+      - minio_data:/data
+    restart: "no"
+
+  minio:
+    # MinIO no longer publishes official community images (Oct 2025) and the
+    # upstream repository is archived. Chainguard rebuilds it from source and
+    # publishes a free, regularly patched image. Development use only.
+    image: cgr.dev/chainguard/minio:latest
+    command: ["server", "/data", "--address", ":9000", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:?Copy .env.example to .env first}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?Copy .env.example to .env first}
+    ports:
+      - "127.0.0.1:${MINIO_API_PORT:-9000}:9000"      # S3 API (used by code)
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"  # web console (used by you)
+    volumes:
+      - minio_data:/data
+    depends_on:
+      minio-volume-init:
+        condition: service_completed_successfully
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"   # SMTP (used by the backend)
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"     # inbox web UI (used by you)
+
+volumes:
+  postgres_data:
+  minio_data:

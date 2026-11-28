@@ -1,0 +1,59 @@
+# LMS with recommender systems
+
+A French-language Learning Management System built with **FastAPI**,
+**React** and **MinIO**, with a family of interchangeable recommender
+systems (content-based, collaborative, rule-based and hybrid) and an
+offline evaluation framework.
+
+> The user interface is entirely in French. Code, API, database and
+> technical documentation are in English.
+
+## Repository layout
+
+```
+.
+├── backend/        FastAPI application (uv project)                 [step 1]
+├── recsys/         recommender-system library (uv package)          [step 9]
+├── frontend/       React + TypeScript + Vite application            [step 5]
+├── scripts/        developer utilities (environment check, storage check)
+├── docs/           developer guides
+├── report/         LaTeX technical report (one standalone file per part)
+├── compose.yaml    local infrastructure: PostgreSQL, MinIO, Mailpit
+└── Makefile        short aliases for common commands
+```
+
+## Quick start
+
+Prerequisites: Windows 11 with WSL 2 (Ubuntu), Docker Desktop with WSL
+integration, `uv`, Node.js 22+. See **[docs/setup-wsl.md](docs/setup-wsl.md)**.
+
+```sh
+cp .env.example .env     # edit the secrets
+make doctor              # verify the environment
+make up                  # start PostgreSQL, MinIO, Mailpit
+make storage-check       # guided end-to-end MinIO test
+```
+
+| Service        | URL                     |
+|----------------|-------------------------|
+| MinIO console  | http://localhost:9001   |
+| Mailpit inbox  | http://localhost:8025   |
+| PostgreSQL     | `localhost:5432`        |
+
+## Roadmap
+
+| Step | Content | Status |
+|---|---|---|
+| 0 | Environment, infrastructure, MinIO basics | done |
+| 1 | Backend foundations | |
+| 2 | Accounts and security | |
+| 3 | Learning domain (courses, modules, lessons, enrolment) | |
+| 4 | MinIO integration (presigned upload/download) | |
+| 5 | React foundations | |
+| 6 | Learner interface | |
+| 7 | Interaction tracking and analytics | |
+| 8 | Administration interface | |
+| 9 | Recommender systems I (baselines, content-based) | |
+| 10 | Recommender systems II (collaborative, rules, hybrids) | |
+| 11 | Offline evaluation | |
+| 12 | Hardening, deployment, final report | |

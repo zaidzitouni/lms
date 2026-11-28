@@ -1,0 +1,676 @@
+\documentclass[11pt,a4paper]{article}
+
+% ------------------------------------------------------------------
+%  Encoding, fonts, layout
+% ------------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm,headheight=14pt]{geometry}
+\usepackage{microtype}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,calc,backgrounds}
+\usepackage{hyperref}
+
+\setlength{\emergencystretch}{3em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\linespread{1.06}
+\setlist{itemsep=0.2em,topsep=0.3em}
+\renewcommand{\arraystretch}{1.25}
+
+% ------------------------------------------------------------------
+%  Colours
+% ------------------------------------------------------------------
+\definecolor{accent}{HTML}{0B6E69}
+\definecolor{codebg}{HTML}{F6F8FA}
+\definecolor{codeframe}{HTML}{D0D7DE}
+\definecolor{kw}{HTML}{8250DF}
+\definecolor{str}{HTML}{0A3069}
+\definecolor{cmt}{HTML}{6E7781}
+\definecolor{num}{HTML}{0550AE}
+\definecolor{notebg}{HTML}{EAF5F4}
+\definecolor{warnbg}{HTML}{FFF4E5}
+\definecolor{warnframe}{HTML}{D9822B}
+
+\hypersetup{colorlinks=true,linkcolor=accent,urlcolor=accent,citecolor=accent}
+
+% ------------------------------------------------------------------
+%  Headings, header/footer
+% ------------------------------------------------------------------
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.7em}
+\titlespacing*{\subsection}{0pt}{1.2em}{0.5em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyfoot[C]{\thepage}
+
+% ------------------------------------------------------------------
+%  Code listings
+% ------------------------------------------------------------------
+\lstdefinelanguage{JSON}{
+  morestring=[b]",
+  literate={:}{{\textcolor{kw}{:}}}1
+}
+\lstdefinelanguage{Dockerfile}{
+  morekeywords={FROM,AS,RUN,COPY,WORKDIR,ENV,CMD,USER,EXPOSE,ARG,ENTRYPOINT},
+  sensitive=true, morecomment=[l]{\#}, morestring=[b]"
+}
+\lstdefinelanguage{nginx}{
+  morekeywords={server,listen,server_name,location,proxy_pass,proxy_set_header,
+    return,alias,root,ssl_certificate,ssl_certificate_key,client_max_body_size,
+    add_header,include,expires,proxy_read_timeout},
+  sensitive=true, morecomment=[l]{\#}, morestring=[b]"
+}
+\lstdefinelanguage{ini}{
+  morecomment=[l]{\#}, morecomment=[l]{;}, morestring=[b]",
+  moredelim=[s][\color{kw}\bfseries]{[}{]}
+}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{kw}\bfseries,
+  stringstyle=\color{str},
+  commentstyle=\color{cmt}\itshape,
+  numberstyle=\tiny\color{cmt},
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{codeframe}, framerule=0.4pt,
+  framesep=4pt, xleftmargin=6pt, xrightmargin=6pt,
+  aboveskip=0.8em, belowskip=0.6em,
+  columns=fullflexible, keepspaces=true,
+  breaklines=true, breakatwhitespace=true,
+  postbreak=\mbox{\textcolor{cmt}{$\hookrightarrow$}\space},
+  showstringspaces=false, tabsize=4, upquote=true,
+  captionpos=b
+}
+\lstdefinestyle{py}{language=Python,
+  morekeywords={async,await,self,None,True,False,yield,with,as},
+  emph={FastAPI,APIRouter,Depends,HTTPException,Annotated,BaseModel,Field,
+    Query,Request,UploadFile,BackgroundTasks,status},
+  emphstyle=\color{num}}
+\lstdefinestyle{sh}{language=bash,morekeywords={uv,pip,fastapi,sudo,git,docker,gcloud,alembic,pytest}}
+\lstdefinestyle{html}{language=HTML,morekeywords={block,endblock,extends,for,endfor,if,else,endif,url_for}}
+
+% ------------------------------------------------------------------
+%  Call-out boxes
+% ------------------------------------------------------------------
+\newtcolorbox{keyidea}[1][Key idea]{enhanced,breakable,colback=notebg,
+  colframe=accent,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  fonttitle=\bfseries\small,title={#1}}
+\newtcolorbox{pitfall}[1][Pitfall]{enhanced,breakable,colback=warnbg,
+  colframe=warnframe,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  fonttitle=\bfseries\small,title={#1}}
+
+% inline code: allow line breaks after underscores in long identifiers
+\newcommand{\codeunderscore}{\textunderscore\allowbreak}
+\newcommand{\code}[1]{\texorpdfstring{{\let\_\codeunderscore\texttt{#1}}}{#1}}
+\newcommand{\file}[1]{\texorpdfstring{{\let\_\codeunderscore\texttt{\color{accent}#1}}}{#1}}
+
+% ------------------------------------------------------------------
+%  TikZ styles shared by all report parts
+% ------------------------------------------------------------------
+\tikzset{
+  box/.style={draw=accent, fill=notebg, rounded corners=2pt, thick,
+    minimum height=9mm, minimum width=26mm, align=center, font=\small},
+  store/.style={draw=accent, fill=white, thick, cylinder, shape border rotate=90,
+    aspect=0.25, minimum height=12mm, minimum width=20mm, align=center, font=\small},
+  ext/.style={draw=cmt, dashed, rounded corners=2pt, minimum height=9mm,
+    minimum width=26mm, align=center, font=\small},
+  flow/.style={-{Stealth[length=2.2mm]}, thick, draw=black!70},
+  lbl/.style={font=\scriptsize, fill=white, inner sep=1pt},
+  group/.style={draw=codeframe, rounded corners=4pt, inner sep=3mm},
+}
+\newcommand{\reportpart}[2]{%
+  \fancyhead[L]{\small LMS \& Recommender Systems --- Technical Report}%
+  \fancyhead[R]{\small Part #1 of 8}%
+  \title{\color{accent}\bfseries LMS with Recommender Systems\\[0.3em]
+    \Large Technical Report --- Part #1: #2}%
+  \author{Project Technical Report}%
+}
+\reportpart{1}{Project Overview, Analysis of the Original System and Target Architecture}
+\date{Version 0.1 --- Step 0 (environment and architecture)}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\begin{abstract}
+\noindent This report documents the rebuilding of a French-language Learning Management System (LMS) that combines FastAPI, React, MinIO object storage and a family of recommender systems. Part~1 sets the foundations. It states the goals of the project, analyses the original codebase it replaces, identifies its strengths and weaknesses, and derives the requirements for the rebuild. It then presents the target architecture, justifies the technology choices, and describes the development environment and the incremental roadmap that later parts follow.
+\end{abstract}
+
+\setcounter{tocdepth}{2}
+\tableofcontents
+\newpage
+
+% ==================================================================
+\section{Introduction}
+% ==================================================================
+
+\subsection{Context}
+
+The starting point is an existing project, \emph{Learning Recsys Lab} (version 0.4). It is a pedagogical platform on which learners consult videos and PDF documents and receive recommendations, while a research team studies whether fine-grained video interactions (pauses, seeks, replays, coverage) can improve recommendations compared with clicks alone. The project is functional and was built with commendable care for data ethics. Its code, however, is dense and hard to extend, and several features described in its documentation were never implemented.
+
+\subsection{Goals of the rebuild}
+
+\begin{enumerate}
+  \item \textbf{Rebuild from the ground up} with significantly cleaner, modular, documented code that follows modern FastAPI and React practice, rather than refactoring in place.
+  \item \textbf{Turn the catalogue into a real LMS}: courses organised in modules and lessons, enrolment and course-level progress, with optional quizzes.
+  \item \textbf{Implement the complete set of recommender systems}: the seven algorithms of the original, rebuilt, plus the families it declared but left empty (collaborative, rule-based, hybrid) and an offline evaluation framework.
+  \item \textbf{Deliver a fully French user experience}: every label, message, e-mail and error shown to a user.
+  \item \textbf{Keep the research qualities} of the original: reliable event ingestion, meaningful metrics, pseudonymised exports, retention and deletion.
+  \item \textbf{Document the system} progressively in this report.
+\end{enumerate}
+
+\subsection{Language policy}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Artefact} & \textbf{Language} \\
+\midrule
+User interface, e-mails, notifications, API error messages shown to users & French \\
+Source code, identifiers, API paths, database schema, commit messages & English \\
+Developer documentation and this report & English \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Structure of the report}
+
+The report is split into eight standalone documents so that each compiles quickly. Each part is completed when the corresponding development steps are finished.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}clX@{}}
+\toprule
+\textbf{Part} & \textbf{Steps} & \textbf{Content} \\
+\midrule
+1 & 0 & Overview, analysis of the original system, architecture, technology choices, environment \\
+2 & 1--2 & Backend foundations, data model, authentication and security \\
+3 & 3--4 & Learning domain, catalogue API, MinIO integration \\
+4 & 5--6, 8 & Frontend architecture and implementation (React) \\
+5 & 7 & Interaction tracking, progress and learning analytics \\
+6 & 9 & Recommender systems I: framework, baselines, content-based methods \\
+7 & 10--11 & Recommender systems II: collaborative, rule-based, hybrid; offline evaluation \\
+8 & 12 & Testing, deployment, improvements over the original, final architecture \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ==================================================================
+\section{Analysis of the Original System}
+% ==================================================================
+
+\subsection{Purpose and scope}
+
+The original system is best described as a \emph{research pilot} rather than a general-purpose LMS. Its README defines the objective as letting a learner consult resources, resume a video and receive recommendations, and letting the team study the value of video interactions. Payments, chat, certificates and native mobile applications are explicitly out of scope. The codebase is small, about 3\,100 lines in total, but written very densely.
+
+\subsection{Architecture}
+
+\begin{center}
+\begin{tikzpicture}[node distance=9mm and 12mm]
+  \node[box] (browser) {Browser\\React SPA};
+  \node[box, right=of browser] (nginx) {nginx\\static + \code{/api} proxy};
+  \node[box, right=of nginx] (api) {FastAPI\\(synchronous)};
+  \node[store, below=12mm of api] (pg) {PostgreSQL};
+  \node[store, below=12mm of nginx] (minio) {MinIO\\(built from source)};
+  \node[box, right=of api, minimum width=22mm] (rec) {Recommenders\\in-process};
+  \draw[flow] (browser) -- (nginx);
+  \draw[flow] (nginx) -- (api);
+  \draw[flow] (api) -- (pg);
+  \draw[flow] (api) -- node[lbl]{upload} (minio);
+  \draw[flow, dashed] (browser) |- node[lbl, pos=0.75]{presigned GET} (minio);
+  \draw[flow] (api) -- (rec);
+\end{tikzpicture}
+\end{center}
+
+All services run under Docker Compose. The API runs Alembic migrations at start-up, seeds demonstration data, and starts an hourly retention task. Recommendations are computed synchronously inside the request.
+
+\subsection{Functional inventory}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Area} & \textbf{Implemented behaviour} \\
+\midrule
+Authentication & E-mail and password login; opaque random token stored as a SHA-256 hash with an 8-hour expiry; Argon2 password hashing; a dummy hash to equalise timing; roles \code{learner} and \code{admin}; logout \\
+Accounts & Admin and demo accounts bootstrapped from environment variables; learner accounts created by an admin; no self-registration and no password reset \\
+Catalogue & Courses and resources (video or PDF) with topic, level and tags; title search, filters, offset pagination; archiving that hides content without deleting history \\
+Files & Admin upload of MP4/PDF up to 200\,MB, streamed to a temporary file and checked by \emph{magic bytes}; private bucket; five-minute presigned download links \\
+Video player & HTML5 player, speed control, automatic resume, client-side event queue with batching and retries \\
+Ingestion & \code{POST /events/batch}: validation, ownership checks, idempotency by \code{event\_id}, accepted/duplicate/rejected results \\
+Feedback & Favourite and useful/not-useful per resource \\
+Analytics & Per-video coverage, completion, replays and seeks; segment heat map; data-quality indicators; pseudonymised JSON export; retention policy and purge; participant deletion \\
+Recommendations & Seven algorithms, ``For you'' section, admin algorithm lab (explanation, source code, live preview, semantic model preparation) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Data model}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Table} & \textbf{Content} \\
+\midrule
+\code{users} & UUID string key, e-mail, password hash, \code{interests} (JSON list), role \\
+\code{auth\_sessions} & Token hash, user, expiry \\
+\code{courses} & Title, description, archived flag \\
+\code{resources} & Metadata, kind, duration, public URL \emph{or} object key, tags (JSON), course, archived flag \\
+\code{learning\_sessions} & One viewing session per tab and resource \\
+\code{interaction\_events} & Raw versioned events: type, positions, client and server timestamps, JSON payload \\
+\code{feedback} & Favourite and usefulness, unique per user and resource \\
+\code{ingestion\_records} & Accepted, duplicate and rejected counts per batch \\
+\code{data\_policy} & Retention settings and the HMAC pseudonymisation key \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Interaction metrics}
+
+The analytics are the most carefully specified part of the original and will be preserved. Let $I_u = \{[a_k, b_k]\}$ be the intervals that user $u$ actually played for a video of duration $D$, reconstructed from \code{heartbeat} events. Seeks, stalls and speed changes interrupt an interval and never create one. Then:
+
+\begin{align}
+  \text{covered}(u) &= \Bigl|\, \bigcup_k [a_k, b_k] \cap [0, D] \,\Bigr|, &
+  \text{coverage}(u) &= \frac{\text{covered}(u)}{D}, \\
+  \text{played}(u) &= \sum_k \bigl|[a_k, b_k] \cap [0, D]\bigr|, &
+  \text{replayed}(u) &= \text{played}(u) - \text{covered}(u).
+\end{align}
+
+A learner \emph{completes} a video when $\text{coverage} \ge 0.9$. The specification's reference example is: play 0--30\,s, jump to 90\,s, play to 120\,s, go back to 100\,s and play to 120\,s. This yields $\text{covered} = 60$\,s and $\text{replayed} = 20$\,s, and the segment 30--90\,s remains unseen. Reaching the \code{ended} event therefore does not imply that the video was watched.
+
+\subsection{Recommender systems}
+
+Every algorithm implements a common protocol, \code{rank(context, limit, parameters) -> Ranking}. The context holds the active resources, their text documents (title twice, topic, tags, description), the user's declared interests joined into one string, and a popularity count per resource.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}llX@{}}
+\toprule
+\textbf{Identifier} & \textbf{Family} & \textbf{Scoring} \\
+\midrule
+\code{popular} & Baseline & Number of distinct users with at least one event \\
+\code{content} & Baseline & Jaccard index $|P \cap R| / |P \cup R|$ between word sets \\
+\code{tfidf} & Content & Cosine between TF-IDF vectors (uni- and bigrams, sublinear TF, L2) \\
+\code{tfidf\_mmr} & Content & TF-IDF candidates re-ranked by Maximal Marginal Relevance \\
+\code{embeddings} & Content & Positive cosine between multilingual MiniLM sentence embeddings \\
+\code{embeddings\_mmr} & Content & Embedding candidates re-ranked by MMR \\
+\code{hybrid\_content\_mmr} & Content & $\alpha\cdot$TF-IDF $+ (1-\alpha)\cdot$embeddings, then MMR \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+MMR selects items greedily from the top candidates $C$, given the already selected set $S$:
+\begin{equation}
+  i^\star = \arg\max_{i \in C \setminus S}
+  \Bigl[\lambda\, \mathrm{rel}(i) - (1-\lambda) \max_{j \in S} \mathrm{sim}(i, j)\Bigr].
+\end{equation}
+
+An empty profile, or a profile sharing no vocabulary with the catalogue, falls back to popularity, and the response says so explicitly. An unprepared semantic model returns HTTP~503 instead of silently substituting another method. These are good practices that the rebuild keeps.
+
+\subsection{Strengths}
+
+\begin{itemize}
+  \item \textbf{Data ethics by design}: pseudonymised exports (HMAC-SHA256), configurable retention, complete participant deletion, and explicit warnings that pauses or replays do not measure comprehension.
+  \item \textbf{Robust ingestion}: idempotent events, partial rejection with reasons, server-side identity (the API never trusts a client-supplied user identifier).
+  \item \textbf{Precise metric definitions}, backed by tests of their semantics.
+  \item \textbf{Transparent recommendations}: requested versus effective algorithm, fallback flag, parameters, timing; deterministic tie-breaking; a pinned model revision.
+  \item \textbf{Secure file handling}: magic-byte validation, private bucket, short-lived presigned URLs, object keys rather than URLs stored in the database.
+  \item \textbf{Tests} for permissions, ingestion, metrics and recommenders.
+\end{itemize}
+
+\subsection{Weaknesses}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Category} & \textbf{Observation} \\
+\midrule
+Readability & Functions and JSX written as very long single lines; a 12\,KB React component holding about twenty state variables; minified CSS committed as source \\
+Structure & Routes registered through \code{install\_*(app, ...)} closures instead of \code{APIRouter}; the admin check duplicated three times; a circular import (\code{from .main import passwords}); \code{os.getenv} scattered across modules \\
+API contract & No Pydantic response models: responses are hand-built dictionaries, so the OpenAPI schema is incomplete \\
+Concurrency & Fully synchronous stack; blocking work in the request path \\
+Performance & Each recommendation request loads up to 5\,000 resources and recounts popularity over the whole event table; indexes are cached by hashing the full tuple of documents \\
+Personalisation & Profiles are only the declared interests; viewing history, coverage and feedback are ignored \\
+Frontend & No router (no URLs, no back button); token kept in memory only, so a page reload logs the user out; no data-fetching cache \\
+LMS features & No modules or lessons, enrolment, course progress, self-registration or password reset \\
+Localisation & Pydantic validation errors (HTTP 422) are returned in English; French strings are spread through the code \\
+Operations & Migrations executed at application start-up with a hand-written legacy-schema detector; MinIO compiled from Go source; \code{pip} and \code{requirements.txt}; an empty \file{sauvegarde.sql} committed \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Documentation versus implementation}
+
+The README describes a target MVP rather than the delivered state. The following items are specified but absent from the code: a seeded random baseline; a variant using video signals; collaborative filtering; logging of recommendation impressions and clicks (the event contract lists them, but the ingestion schema rejects them); offline evaluation with Precision@K, Recall@K and NDCG@K; experiment assignment; quizzes; invitations and password reset. The rebuild treats this list as part of its requirements.
+
+% ==================================================================
+\section{Requirements for the Rebuild}
+% ==================================================================
+
+\subsection{Functional requirements}
+
+\begin{enumerate}[label=\textbf{FR\arabic*}]
+  \item Accounts: self-registration, login, logout, persistent session, password reset by e-mail, profile with interests and level; roles learner, instructor and admin.
+  \item Learning domain: courses $\rightarrow$ modules $\rightarrow$ lessons; lesson content may be a video, a PDF or rich text; enrolment; course progress.
+  \item Catalogue: full-text search, filters (topic, level, format), pagination, archiving.
+  \item Media: direct browser-to-storage upload with presigned URLs, server-side verification, presigned streaming.
+  \item Learning activity: instrumented video player, automatic resume, favourites and usefulness feedback, optional short quizzes.
+  \item Interaction tracking compatible with the original event contract, extended with recommendation impressions and clicks.
+  \item Analytics: the original indicators, heat map, quality metrics, pseudonymised export, retention and deletion.
+  \item Recommendations: the seven original algorithms plus random baseline, history-aware content profile, item-kNN, user-kNN, matrix factorisation, rule-based filters and hybrids; an admin algorithm lab.
+  \item Offline evaluation: temporal split, ranking and beyond-accuracy metrics, reproducible stored runs.
+\end{enumerate}
+
+\subsection{Non-functional requirements}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Quality} & \textbf{Target} \\
+\midrule
+Maintainability & Small modules, type hints everywhere, docstrings, one responsibility per file; \code{ruff} and \code{mypy} on the backend, ESLint and strict TypeScript on the frontend \\
+Security & HttpOnly session cookie, CSRF protection, Argon2, role checks centralised as dependencies, least-privilege storage credentials, input size limits \\
+Performance & Async I/O; recommendation indexes precomputed in the background; no full-table scans in the request path \\
+Localisation & 100\,\% French user-facing text, including validation errors; French date and number formats \\
+Testability & Recommenders independent of the web framework; isolated test database; mocked storage \\
+Reproducibility & Locked dependencies (\file{uv.lock}, \file{package-lock.json}), pinned images and model revisions \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Constraints}
+
+Development takes place on Windows~11 with Ubuntu under WSL~2. Every Python operation uses \code{uv}. The developer is experienced with Python and FastAPI but new to React and MinIO, so those parts are introduced from first principles, both in the guides and in Part~4 of this report.
+
+% ==================================================================
+\section{Target Architecture}
+% ==================================================================
+
+\subsection{Overview}
+
+\begin{center}
+\begin{tikzpicture}
+  \node[box] (spa)  at (0, 0)    {React SPA\\(French UI)};
+  \node[box] (api)  at (6, 0)    {FastAPI\\async API};
+  \node[box] (svc)  at (12, 0)   {Services\\(domain logic)};
+  \node[store] (pg) at (12, 2.4) {PostgreSQL};
+  \node[ext] (mail) at (6, 2.4)  {SMTP\\(Mailpit in dev)};
+  \node[box] (jobs) at (6, -2.4) {Background\\jobs};
+  \node[box] (rec)  at (12, -2.4){\code{recsys}\\package};
+  \node[store] (s3) at (0, -2.6) {MinIO\\(S3 API)};
+
+  \draw[flow] (spa) -- node[lbl, above=1pt]{JSON + cookie} (api);
+  \draw[flow] (api) -- (svc);
+  \draw[flow] (svc) -- (pg);
+  \draw[flow] (svc) -- (rec);
+  \draw[flow] (jobs) -- (rec);
+  \draw[flow] (jobs) -- node[lbl, sloped, above=1pt]{reuse services} (svc);
+  \draw[flow] (api) -- (mail);
+  \draw[flow, dashed] (spa) -- node[lbl, left=2pt]{presigned PUT/GET} (s3);
+  \draw[flow] (api) -- node[lbl, sloped, above=1pt]{sign, verify} (s3);
+\end{tikzpicture}
+\end{center}
+
+The principles behind this architecture:
+
+\begin{itemize}
+  \item \textbf{API first.} The React application is one client of a documented JSON API. Every user-facing feature is reachable through the API.
+  \item \textbf{Thin routers, explicit services.} Routers translate HTTP to and from schemas and delegate to services, which hold the business rules and can be tested without HTTP.
+  \item \textbf{Recommenders as a library.} The \code{recsys} package receives plain data (interaction matrices, item texts, metadata) and returns rankings. It does not import FastAPI or SQLAlchemy, so the same code serves online recommendations and offline evaluation.
+  \item \textbf{Precomputation.} Vocabulary, embeddings, item similarities and factor models are built by background jobs and versioned with the catalogue. A request only scores and ranks.
+  \item \textbf{Bytes never transit through the API.} Browsers upload to and stream from object storage with presigned URLs. The API authorises, signs and verifies.
+\end{itemize}
+
+\subsection{Repository structure}
+
+\begin{lstlisting}[language={},basicstyle=\ttfamily\small]
+lms/
+|-- backend/              FastAPI application (uv project)
+|   `-- app/
+|       |-- core/         settings, database, security, French messages
+|       |-- models/       SQLAlchemy ORM models
+|       |-- schemas/      Pydantic request/response contracts
+|       |-- services/     business logic
+|       |-- api/          routers (auth, users, courses, learning, admin, ...)
+|       |-- storage/      object-storage interface and S3 implementation
+|       `-- analytics/    coverage, heat map, quality, export
+|-- recsys/               recommender library (uv package, no web imports)
+|-- frontend/             React + TypeScript + Vite
+|-- scripts/              developer utilities
+|-- docs/                 developer guides
+|-- report/               this report, one standalone .tex file per part
+|-- compose.yaml          local infrastructure
+`-- Makefile
+\end{lstlisting}
+
+\subsection{Backend layering}
+
+\begin{center}
+\begin{tikzpicture}[node distance=5mm]
+  \node[box, minimum width=95mm] (r) {Routers (\code{api/}) --- HTTP, status codes, dependencies};
+  \node[box, minimum width=95mm, below=of r] (s) {Services (\code{services/}) --- rules, transactions, orchestration};
+  \node[box, minimum width=45mm, below=of s, xshift=-25mm] (m) {Models + session\\(\code{models/}, \code{core/})};
+  \node[box, minimum width=45mm, below=of s, xshift=25mm] (st) {Adapters\\(storage, mail, \code{recsys})};
+  \node[box, minimum width=95mm, fill=white, right=8mm of r.north east, anchor=north west, minimum width=30mm, minimum height=38mm] (sch) {Schemas\\(\code{schemas/})\\[2pt]\scriptsize shared\\\scriptsize contracts};
+  \draw[flow] (r) -- (s);
+  \draw[flow] (s) -- (m);
+  \draw[flow] (s) -- (st);
+\end{tikzpicture}
+\end{center}
+
+Dependencies point downwards only. FastAPI dependencies (\code{Depends}) inject the database session, the current user and role guards, so authorisation is declared once and reused, rather than copied into every route as in the original.
+
+\subsection{Media flows with presigned URLs}
+
+\begin{center}
+\begin{tikzpicture}[x=1cm, y=-0.75cm, font=\small]
+  \foreach \x/\n in {0/Browser, 5/FastAPI, 10/MinIO} {
+    \node[box, minimum width=22mm] at (\x, 0) {\n};
+    \draw[codeframe, thick] (\x, 0.6) -- (\x, 9.4);
+  }
+  \draw[flow] (0,1.3) -- node[lbl, above]{1. request upload (metadata)} (5,1.3);
+  \draw[flow] (5,2.3) -- node[lbl, above]{2. presigned PUT URL + key} (0,2.3);
+  \draw[flow] (0,3.3) -- node[lbl, above, pos=0.3]{3. PUT bytes directly} (10,3.3);
+  \draw[flow] (0,4.3) -- node[lbl, above]{4. confirm upload} (5,4.3);
+  \draw[flow] (5,5.3) -- node[lbl, above]{5. HEAD + read first bytes} (10,5.3);
+  \draw[flow] (5,6.3) -- node[lbl, above]{6. lesson ready} (0,6.3);
+  \draw[flow] (0,7.5) -- node[lbl, above]{7. request access (authorised?)} (5,7.5);
+  \draw[flow] (5,8.3) -- node[lbl, above]{8. presigned GET (5 min)} (0,8.3);
+  \draw[flow, dashed] (0,9.1) -- node[lbl, above, pos=0.3]{9. stream video (range requests)} (10,9.1);
+\end{tikzpicture}
+\end{center}
+
+Compared with the original, which streamed uploads through the API, the large transfer of step~3 bypasses the application server entirely. The verification of step~5 keeps the original's guarantee that the stored object really is an MP4 or a PDF. Part~3 details the bucket policy and the restricted credentials used by the API.
+
+\subsection{Authentication strategy}
+
+The original stored an opaque bearer token in JavaScript memory, so reloading the page logged the user out. Storing a bearer token in \code{localStorage} would fix that but expose it to any injected script. The rebuild uses a \textbf{server-side session referenced by an HttpOnly, SameSite=Lax cookie}:
+
+\begin{itemize}
+  \item JavaScript cannot read the cookie, which removes the main token-theft vector of cross-site scripting.
+  \item Sessions are revocable instantly (logout, password change, participant deletion), which the original's research-data deletion requires.
+  \item Cookies are sent automatically, including on media-related requests.
+  \item Cookie-based authentication requires \textbf{CSRF protection}: a double-submit token is sent in a header on every mutating request, complemented by \code{SameSite} and an \code{Origin} check.
+\end{itemize}
+
+Because the frontend and API are served from the same origin (through the Vite proxy in development and a reverse proxy in production), no CORS configuration is needed.
+
+\subsection{Localisation strategy}
+
+\begin{description}[style=nextline,leftmargin=1.5em]
+  \item[Backend] One message catalogue (\file{core/messages.py}) holds every user-facing string, so wording stays consistent and reviewable. A custom handler for \code{RequestValidationError} maps Pydantic error types (\code{missing}, \code{string\_too\_short}, \code{value\_error}, \ldots) to French sentences that name the field. Without it, FastAPI's 422 responses would be in English.
+  \item[Frontend] All visible text lives in one typed message module. Dates and numbers are formatted with the browser's \code{Intl} API in the \code{fr-FR} locale (date and number formatters), which produces the decimal comma and French spacing conventions.
+  \item[E-mails] French Jinja2 templates with a plain-text alternative.
+\end{description}
+
+A full internationalisation library is deliberately not introduced. French is the only target language, and centralised catalogues give the same consistency with less machinery.
+
+% ==================================================================
+\section{Technology Choices}
+% ==================================================================
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Concern} & \textbf{Choice and justification} \\
+\midrule
+Python tooling & \code{uv}: Python versions, virtual environments, locked dependencies and tool execution in one fast program; a workspace links \code{backend} and \code{recsys} \\
+Web framework & FastAPI: typed validation, dependency injection and generated OpenAPI documentation; used asynchronously throughout \\
+ORM and migrations & SQLAlchemy~2.0 (async, typed \code{Mapped} models) and Alembic, run as an explicit command, never at start-up \\
+Database & PostgreSQL~18: concurrency, time-zone-aware timestamps, full-text search usable for French (\code{unaccent}, \code{french} configuration) \\
+Settings & \code{pydantic-settings}: typed, validated configuration with \code{SecretStr} \\
+Passwords & Argon2 through \code{pwdlib} \\
+Object storage & S3 API through \code{boto3}; MinIO in development (see below) \\
+E-mail & \code{aiosmtplib} with Mailpit in development \\
+Recommenders & NumPy, SciPy sparse matrices, scikit-learn (TF-IDF, nearest neighbours, truncated SVD), Sentence-Transformers (optional extra) \\
+Frontend & React with TypeScript and Vite; React Router for URLs; TanStack Query for server state; CSS Modules for scoped styling \\
+Quality & \code{ruff}, \code{mypy}, \code{pytest}; ESLint, TypeScript strict mode, Vitest \\
+Infrastructure & Docker Compose for PostgreSQL, MinIO and Mailpit; the application runs natively in WSL for instant reload \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Why CSS Modules rather than a component library}
+
+Component libraries speed up form-heavy interfaces, but they add their own concepts (theme providers, polymorphic props, styling APIs) on top of React. For a developer learning React, plain components styled with CSS Modules keep the core concepts visible: components, props, state, effects and composition. A CSS Module is an ordinary CSS file whose class names are made unique per component, so styles cannot leak between components.
+
+\subsection{The status of MinIO}
+
+MinIO stopped publishing free community container images and binaries in October~2025, and its community repository was archived in early~2026, which ends upstream security fixes for the community edition \cite{chainguard-minio,tuxcare-minio}. The original project worked around the missing image by compiling MinIO from source during the Docker build, which takes several minutes and inherits unpatched code.
+
+The rebuild takes three measures:
+
+\begin{enumerate}
+  \item For \textbf{local development}, it uses Chainguard's free MinIO image, rebuilt from source and regularly patched \cite{chainguard-minio}.
+  \item The application depends only on the \textbf{S3 protocol}, through \code{boto3} and a small storage interface. AWS S3, Cloudflare R2, Garage, SeaweedFS or a maintained MinIO distribution can replace it by configuration alone.
+  \item Part~8 discusses production storage options explicitly rather than assuming MinIO.
+\end{enumerate}
+
+% ==================================================================
+\section{Development Environment}
+% ==================================================================
+
+\subsection{Topology}
+
+\begin{center}
+\begin{tikzpicture}[node distance=6mm and 8mm]
+  \node[box] (browser) {Windows browser};
+  \node[box, right=of browser] (dd) {Docker Desktop};
+  \node[box, below=12mm of browser] (code) {WSL 2 / Ubuntu\\\code{\textasciitilde/projects/lms}};
+  \node[box, right=of code] (tools) {uv \textbullet{} nvm/node\\docker CLI};
+  \node[store, right=of dd] (svc) {PostgreSQL\\MinIO \textbullet{} Mailpit};
+  \draw[flow] (browser) -- node[lbl]{localhost} (code);
+  \draw[flow] (tools) -- (dd);
+  \draw[flow] (dd) -- (svc);
+  \draw[flow] (browser) -- node[lbl, above]{} (dd);
+  \draw[flow, dashed] (code) -- (tools);
+\end{tikzpicture}
+\end{center}
+
+WSL~2 forwards \code{localhost}, so servers started inside Ubuntu (the API on port 8000, Vite on 5173) and the containers' published ports are reachable from the Windows browser. The repository must live in the Linux file system: accessing \file{/mnt/c} from WSL is markedly slower and breaks file watching. A diagnostic script, \file{scripts/doctor.sh}, checks this along with every required tool.
+
+\subsection{Infrastructure services}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}llX@{}}
+\toprule
+\textbf{Service} & \textbf{Ports (127.0.0.1)} & \textbf{Role} \\
+\midrule
+\code{postgres} & 5432 & Relational database; named volume \code{postgres\_data} \\
+\code{minio} & 9000, 9001 & S3 API for code and presigned URLs; web console for the developer \\
+\code{minio-volume-init} & --- & One-shot container that gives the data volume to the non-root MinIO user \\
+\code{mailpit} & 1025, 8025 & Fake SMTP server and web inbox for development e-mail \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Every port is bound to the loopback interface, so nothing is exposed to the local network. All secrets come from a \file{.env} file that is excluded from version control. Compose refuses to start when a required secret is missing (\code{\$\{VAR:?message\}} syntax).
+
+\subsection{Object-storage concepts for the project}
+
+\begin{description}[style=nextline,leftmargin=1.5em]
+  \item[Bucket] A top-level namespace for objects. The LMS uses one private bucket, \code{lms-media}.
+  \item[Object and key] An object is an immutable sequence of bytes plus metadata (content type, size, checksum). It is addressed by a key such as \code{courses/<id>/lessons/<id>/<uuid>.mp4}. Keys are flat strings; slashes only suggest folders.
+  \item[Presigned URL] A URL carrying the access key identifier, an expiry and an HMAC signature computed with the secret key. Anyone holding it can perform exactly one operation (GET or PUT) on one key until it expires. This is how the browser reads and writes media without credentials.
+  \item[Path-style addressing] Local MinIO is addressed as \code{http://host:9000/bucket/key}, rather than AWS's virtual-host style \code{http://bucket.host/key}.
+\end{description}
+
+\subsection{Verifying the storage layer}
+
+The script \file{scripts/storage\_check.py} declares its dependency inline (PEP~723), so \code{uv run --env-file .env scripts/storage\_check.py} runs it in a throw-away environment. It walks through the concepts above: connection, idempotent bucket creation, upload, prefix listing, presigned download, refusal of an unsigned request with HTTP~403, and clean-up. The essential client configuration is:
+
+\begin{lstlisting}[style=py]
+client = boto3.client(
+    "s3",
+    endpoint_url=settings.endpoint_url,        # MinIO instead of AWS
+    aws_access_key_id=settings.access_key,
+    aws_secret_access_key=settings.secret_key,
+    region_name=settings.region,
+    config=Config(signature_version="s3v4",
+                  s3={"addressing_style": "path"}),
+)
+url = client.generate_presigned_url(
+    "get_object", Params={"Bucket": bucket, "Key": key}, ExpiresIn=60)
+\end{lstlisting}
+
+The script was validated against an S3 emulator. Its output confirms that a signed request succeeds and that the same object is refused without a signature, which is the behaviour the LMS relies on for private media.
+
+% ==================================================================
+\section{Development Roadmap and Method}
+% ==================================================================
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}clX@{}}
+\toprule
+\textbf{Step} & \textbf{Milestone} & \textbf{Deliverable} \\
+\midrule
+0 & Environment & Infrastructure, guides, storage check, report Part~1 \\
+1 & Backend foundations & uv workspace, settings, async database, Alembic, French error handling, health check, test harness \\
+2 & Accounts and security & Registration, login, sessions, CSRF, roles, password reset by e-mail, profile \\
+3 & Learning domain & Courses, modules, lessons, enrolment, catalogue search, admin CRUD, archiving \\
+4 & Media & Presigned upload and download, verification, bucket policy, restricted credentials \\
+5 & React foundations & Project setup, routing, data fetching, authentication flow, layout \\
+6 & Learner interface & Catalogue, course pages, instrumented player, PDFs, feedback, progress, quizzes \\
+7 & Tracking and analytics & Event ingestion, progress, indicators, heat map, export, retention, deletion \\
+8 & Administration interface & Content and media management, accounts, analytics dashboard \\
+9 & Recommenders I & Framework, background indexes, baselines, content-based family, impression and click logging \\
+10 & Recommenders II & History-aware profiles, item/user kNN, matrix factorisation, rules, hybrids, algorithm lab \\
+11 & Evaluation & Temporal split, metrics, reproducible runs, synthetic data generator \\
+12 & Hardening & Test coverage, container images, deployment notes, final architecture \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Each step is reviewed before the next one starts. The code of a step comes with its tests, and the report part covering it is updated at the same time. The original repository serves as a specification and a source of test cases, notably for the metric definitions, but its code is not copied.
+
+% ==================================================================
+\section{Summary}
+% ==================================================================
+
+The original Learning Recsys Lab has strong foundations in its metric definitions, ingestion guarantees, transparency and data ethics, but its code is dense, synchronous and monolithic, its frontend has no routing or persistent sessions, half of its declared recommender families are empty, and several documented features do not exist. The rebuild keeps the foundations and replaces the implementation. It adds a real learning domain, an async layered backend, a recommender library independent of the web framework, direct-to-storage media transfers, cookie-based sessions with CSRF protection, and complete French localisation. The development environment, WSL~2 with \code{uv}, Node.js and Docker-managed services, is in place and verified. The next part covers the backend foundations, the data model and security.
+
+\begin{thebibliography}{9}
+\bibitem{chainguard-minio} Chainguard, \emph{Secure and Free MinIO Chainguard Containers}. \url{https://www.chainguard.dev/unchained/secure-and-free-minio-chainguard-containers}
+\bibitem{tuxcare-minio} TuxCare, \emph{MinIO Support After Project Archival}. \url{https://tuxcare.com/blog/minio-els/}
+\bibitem{minio-repo} MinIO, \emph{minio/minio} repository (archived). \url{https://github.com/minio/minio}
+\bibitem{carbonell-mmr} J.~Carbonell and J.~Goldstein, ``The use of MMR, diversity-based reranking for reordering documents and producing summaries,'' \emph{Proc.\ SIGIR}, 1998.
+\end{thebibliography}
+
+\end{document}
