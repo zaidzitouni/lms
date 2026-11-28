@@ -272,7 +272,9 @@ async def load_course_tree(
         select(Course)
         .options(
             selectinload(Course.owner),
-            selectinload(Course.modules).selectinload(CourseModule.lessons),
+            selectinload(Course.modules)
+            .selectinload(CourseModule.lessons)
+            .selectinload(Lesson.media),
         )
         .execution_options(populate_existing=True)
     )

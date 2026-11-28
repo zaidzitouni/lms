@@ -16,3 +16,4 @@ class ReadinessResponse(BaseModel):
 
     status: Literal["ok"] = "ok"
     database: Literal["ok"] = "ok"
+    storage: Literal["ok"] = "ok"

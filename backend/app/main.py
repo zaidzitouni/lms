@@ -24,6 +24,7 @@ from app.core.email import SmtpMailer
 from app.core.errors import install_exception_handlers
 from app.core.logging import configure_logging
 from app.core.rate_limit import SlidingWindowLimiter
+from app.core.storage import S3Storage
 
 API_DESCRIPTION = """
 API du système de gestion de l’apprentissage (LMS).
@@ -60,6 +61,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.database = database
     app.state.mailer = SmtpMailer(settings)
+    app.state.storage = S3Storage(settings)  # no connection until first use
     window = settings.login_window_minutes * 60
     app.state.limiters = Limiters(
         login=SlidingWindowLimiter(settings.login_max_attempts, window),

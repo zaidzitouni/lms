@@ -31,6 +31,9 @@ FIELD_NOT_NULLABLE: Final = "Ce champ ne peut pas être vide."
 
 # --- Health -------------------------------------------------------------------
 DATABASE_UNAVAILABLE: Final = "La base de données est momentanément indisponible."
+STORAGE_UNAVAILABLE: Final = (
+    "Le stockage des fichiers est momentanément indisponible. Réessayez dans quelques instants."
+)
 
 
 #: Default French message for each HTTP status code, used when the framework
@@ -118,4 +121,26 @@ COURSE_DELETE_LOCKED: Final = (
 )
 REORDER_MISMATCH: Final = (
     "La liste doit contenir exactement les éléments actuels, chacun une seule fois."
+)
+LESSON_MEDIA_MISSING: Final = (
+    "Ajoutez le fichier de la leçon « {title} » avant de publier le cours."
+)
+
+# --- Media files ------------------------------------------------------------------
+MEDIA_NOT_FOUND: Final = "Fichier introuvable."
+LESSON_HAS_NO_MEDIA: Final = "Cette leçon n’a pas encore de fichier."
+MEDIA_TEXT_LESSON: Final = "Une leçon de type texte n’accepte pas de fichier."
+MEDIA_VIDEO_ONLY: Final = "Seules les vidéos au format MP4 (.mp4) sont acceptées."
+MEDIA_PDF_ONLY: Final = "Seuls les documents au format PDF (.pdf) sont acceptés."
+MEDIA_TOO_LARGE: Final = "Fichier trop volumineux : {limit} maximum."
+MEDIA_FILENAME_INVALID: Final = "Le nom du fichier n’est pas valide."
+MEDIA_NOT_RECEIVED: Final = (
+    "Le fichier n’a pas encore été reçu par le stockage. Terminez l’envoi puis réessayez."
+)
+MEDIA_UPLOAD_EXPIRED: Final = "Le délai d’envoi est dépassé. Relancez l’envoi du fichier."
+MEDIA_SIZE_MISMATCH: Final = "Le fichier reçu ne correspond pas au fichier annoncé."
+MEDIA_ALREADY_REJECTED: Final = "Ce fichier a été refusé. Relancez l’envoi avec un fichier valide."
+MEDIA_REQUIRED: Final = (
+    "Ce cours a été publié : la leçon doit garder un fichier. Remplacez-le plutôt "
+    "que de le supprimer."
 )

@@ -52,6 +52,9 @@ fi
 if [ -f .env ]; then
   pass ".env present"
   if grep -q 'change-me' .env; then warn ".env still contains 'change-me' placeholders"; fi
+  if ! grep -q '^MINIO_ROOT_USER=' .env; then
+    bad ".env predates step 4: run uv run scripts/upgrade_env_step4.py"
+  fi
 else
   bad ".env missing: cp .env.example .env"
 fi

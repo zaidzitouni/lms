@@ -12,7 +12,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, status
 
-from app.api.deps import DbSession, StaffUser, require_roles
+from app.api.deps import DbSession, SettingsDep, StaffUser, StorageDep, require_roles
 from app.api.responses import error_responses
 from app.models.course import CourseStatus
 from app.models.user import UserRole
@@ -29,7 +29,8 @@ from app.schemas.course import (
     StudioCourse,
     StudioCourseListItem,
 )
-from app.services import studio
+from app.schemas.media import UploadRequest, UploadTicket
+from app.services import media, studio
 
 router = APIRouter(
     prefix="/studio",
@@ -96,8 +97,10 @@ async def change_status(
     summary="Delete a never-published course",
     responses=CONFLICT,
 )
-async def delete_course(course_id: uuid.UUID, user: StaffUser, db: DbSession) -> None:
-    await studio.delete_course(db, user, course_id)
+async def delete_course(
+    course_id: uuid.UUID, user: StaffUser, db: DbSession, storage: StorageDep
+) -> None:
+    await studio.delete_course(db, storage, user, course_id)
 
 
 # --- Modules ----------------------------------------------------------------
@@ -130,8 +133,10 @@ async def update_module(
 
 
 @router.delete("/modules/{module_id}", summary="Delete a module", responses=CONFLICT)
-async def delete_module(module_id: uuid.UUID, user: StaffUser, db: DbSession) -> StudioCourse:
-    return await studio.delete_module(db, user, module_id)
+async def delete_module(
+    module_id: uuid.UUID, user: StaffUser, db: DbSession, storage: StorageDep
+) -> StudioCourse:
+    return await studio.delete_module(db, storage, user, module_id)
 
 
 # --- Lessons ----------------------------------------------------------------
@@ -164,5 +169,52 @@ async def update_lesson(
 
 
 @router.delete("/lessons/{lesson_id}", summary="Delete a lesson", responses=CONFLICT)
-async def delete_lesson(lesson_id: uuid.UUID, user: StaffUser, db: DbSession) -> StudioCourse:
-    return await studio.delete_lesson(db, user, lesson_id)
+async def delete_lesson(
+    lesson_id: uuid.UUID, user: StaffUser, db: DbSession, storage: StorageDep
+) -> StudioCourse:
+    return await studio.delete_lesson(db, storage, user, lesson_id)
+
+
+# --- Media files ------------------------------------------------------------
+
+
+@router.post(
+    "/lessons/{lesson_id}/media/uploads",
+    status_code=status.HTTP_201_CREATED,
+    summary="Get a one-time form to upload the lesson's video or PDF",
+    responses=error_responses(404, 422, 503),
+)
+async def request_upload(
+    lesson_id: uuid.UUID,
+    data: UploadRequest,
+    user: StaffUser,
+    db: DbSession,
+    storage: StorageDep,
+    settings: SettingsDep,
+) -> UploadTicket:
+    """Step 1 of an upload. The browser then POSTs the file to ``upload_url``
+    (directly to object storage) and calls ``/studio/media/{asset_id}/complete``."""
+    return await media.request_upload(db, storage, settings, user, lesson_id, data)
+
+
+@router.post(
+    "/media/{asset_id}/complete",
+    summary="Verify an uploaded file and attach it to its lesson",
+    responses=error_responses(404, 409, 422, 503),
+)
+async def complete_upload(
+    asset_id: uuid.UUID, user: StaffUser, db: DbSession, storage: StorageDep, settings: SettingsDep
+) -> StudioCourse:
+    """Idempotent: calling it again after success returns the same course."""
+    return await media.complete_upload(db, storage, settings, user, asset_id)
+
+
+@router.delete(
+    "/lessons/{lesson_id}/media",
+    summary="Remove the file of a draft course's lesson",
+    responses=CONFLICT,
+)
+async def remove_media(
+    lesson_id: uuid.UUID, user: StaffUser, db: DbSession, storage: StorageDep
+) -> StudioCourse:
+    return await media.remove_media(db, storage, user, lesson_id)

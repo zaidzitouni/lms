@@ -17,15 +17,32 @@ Strategy:
 from __future__ import annotations
 
 import os
+import socket
+
+
+def _free_port() -> int:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port: int = probe.getsockname()[1]
+        return port
+
 
 # --- 1. Environment, set before any ``app`` import --------------------------
 os.environ["APP_ENV"] = "test"
 os.environ["POSTGRES_DB"] = os.environ.get("POSTGRES_TEST_DB", "lms_test")
+# Object storage: an in-process S3 emulator (moto), started below.
+S3_PORT = _free_port()
+os.environ["S3_ENDPOINT_URL"] = f"http://127.0.0.1:{S3_PORT}"
+os.environ["S3_PUBLIC_ENDPOINT_URL"] = ""
+os.environ["S3_ACCESS_KEY"] = "test-key"
+os.environ["S3_SECRET_KEY"] = "test-secret"
+os.environ["S3_BUCKET"] = "lms-test-media"
 
 from collections.abc import AsyncIterator, Callable, Iterator
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from pathlib import Path
 
+import boto3
 import psycopg
 import pytest
 from alembic import command
@@ -40,6 +57,7 @@ from app.api.cookies import CSRF_HEADER
 from app.api.deps import get_db
 from app.core.config import Settings, get_settings
 from app.core.email import MemoryMailer
+from app.core.storage import S3Storage
 from app.main import create_app
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -114,7 +132,48 @@ async def db_session(engine: AsyncEngine) -> AsyncIterator[AsyncSession]:
             await transaction.rollback()
 
 
-# --- 4. Application and HTTP client ----------------------------------------
+# --- 4. Object storage ---------------------------------------------------
+
+
+@pytest.fixture(scope="session")
+def s3_server(settings: Settings) -> Iterator[str]:
+    """moto's S3 emulator on a real local port, once per test session.
+
+    The application talks to it with its real boto3 code over HTTP, and the
+    tests upload with presigned forms exactly like a browser.
+    """
+    from moto.server import ThreadedMotoServer
+
+    server = ThreadedMotoServer(ip_address="127.0.0.1", port=S3_PORT, verbose=False)
+    server.start()
+    client = boto3.client(
+        "s3",
+        endpoint_url=settings.s3_endpoint_url,
+        aws_access_key_id="test-key",
+        aws_secret_access_key="test-secret",
+        region_name=settings.s3_region,
+    )
+    client.create_bucket(Bucket=settings.s3_bucket)
+    yield settings.s3_endpoint_url
+    server.stop()
+
+
+@pytest.fixture
+def storage(settings: Settings, s3_server: str) -> Iterator[S3Storage]:
+    """The real storage adapter; the bucket is emptied after each test."""
+    yield S3Storage(settings)
+    client = boto3.client(
+        "s3",
+        endpoint_url=s3_server,
+        aws_access_key_id="test-key",
+        aws_secret_access_key="test-secret",
+        region_name=settings.s3_region,
+    )
+    for item in client.list_objects_v2(Bucket=settings.s3_bucket).get("Contents", []):
+        client.delete_object(Bucket=settings.s3_bucket, Key=item["Key"])
+
+
+# --- 5. Application and HTTP client ----------------------------------------
 
 
 @pytest.fixture
@@ -124,9 +183,12 @@ def mailer() -> MemoryMailer:
 
 
 @pytest.fixture
-def app(settings: Settings, db_session: AsyncSession, mailer: MemoryMailer) -> Iterator[FastAPI]:
+def app(
+    settings: Settings, db_session: AsyncSession, mailer: MemoryMailer, storage: S3Storage
+) -> Iterator[FastAPI]:
     application = create_app(settings)
     application.state.mailer = mailer
+    application.state.storage = storage
 
     async def override_get_db() -> AsyncIterator[AsyncSession]:
         yield db_session

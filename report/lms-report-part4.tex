@@ -147,14 +147,14 @@
   \author{Project Technical Report}%
 }
 \reportpart{4}{Learning Domain and Media Storage}
-\date{Version 0.1 --- Step 3 (learning domain)}
+\date{Version 0.2 --- Steps 3 and 4 (learning domain, media storage)}
 
 \begin{document}
 \maketitle
 \thispagestyle{fancy}
 
 \begin{abstract}
-\noindent This part documents what the LMS teaches and how learners move through it. Step~3 introduces courses made of ordered modules and lessons, a publication workflow with draft, published and archived states, ownership rules for instructors and administrators, enrolment and lesson progress, and a public catalogue with accent-insensitive French full-text search. Its chapters cover the data model, the visibility rules, the search design, the query strategy, the authoring service, the demonstration catalogue, the API surface and the test evidence. Step~4 will extend this part with media storage in MinIO: presigned uploads and downloads, verification of uploaded files and restricted credentials. The conventions this part relies on are described in Part~2 (data layer, errors, tests) and Part~3 (sessions, CSRF, roles).
+\noindent This part documents what the LMS teaches and how its files are stored. Step~3 introduces courses made of ordered modules and lessons, a publication workflow with draft, published and archived states, ownership rules for instructors and administrators, enrolment and lesson progress, and a public catalogue with accent-insensitive French full-text search. Step~4 adds the videos and PDFs of lessons, kept in MinIO object storage: browsers upload directly to storage with presigned forms that the store itself enforces, the backend verifies every file from its actual bytes and measures video durations, learners play files through short-lived signed links, and the backend runs with a restricted key confined to one private bucket. The conventions this part relies on are described in Part~2 (data layer, errors, tests) and Part~3 (sessions, CSRF, roles).
 \end{abstract}
 
 \setcounter{tocdepth}{2}
@@ -427,8 +427,181 @@ The command goes through the studio service exactly as an instructor would throu
 
 The content is chosen with the recommenders in mind. Several courses share tags (\emph{python}, \emph{données}, \emph{apprentissage automatique}) and topics while differing in level. Content-based methods (Part~7) then have meaningful similarities to find, and the evaluation of Part~8 has contrasts to measure. Step~11 adds a synthetic generator for learners and their interactions on top of this catalogue.
 
+
 % ==================================================================
-\section{API Surface after Step 3}
+\section{Object Storage in Brief}
+\label{sec:objects}
+% ==================================================================
+
+Lesson videos weigh hundreds of megabytes. Storing them as database columns would bloat backups and every query plan. Storing them on the API server's disk would tie the files to one machine. \emph{Object storage} is the usual answer, and MinIO provides it locally through the same HTTP interface as Amazon~S3:
+
+\begin{itemize}
+  \item a \textbf{bucket} is a named container, here \code{lms-media};
+  \item an \textbf{object} is a file's bytes plus metadata (content type, size, modification time);
+  \item a \textbf{key} identifies an object inside a bucket. It is an arbitrary string, such as \code{lessons/<lesson>/<asset>.mp4}, whose slashes only \emph{look} like folders;
+  \item a \textbf{presigned request} is an address or a form carrying an HMAC signature computed with an access key and an expiry time. Whoever holds it may perform exactly that request until it expires, without knowing the key.
+\end{itemize}
+
+Presigned requests are what make object storage suitable for a web application: the API decides \emph{who} may read or write \emph{what}, and the browser then moves the bytes directly to or from the store. The API never relays a video, and the store never needs to know about users.
+
+\begin{keyidea}[Which MinIO]
+MinIO Inc.\ stopped publishing free container images in October~2025 and archived the community repository in~2026. Development uses Chainguard's free rebuilds, \code{cgr.dev/chainguard/minio} for the server and \code{minio-client} for the \code{mc} command. The backend only speaks the S3 protocol through boto3, so production can use any S3-compatible service by changing four settings.
+\end{keyidea}
+
+% ==================================================================
+\section{The Storage Layer}
+% ==================================================================
+
+\file{core/storage.py} is the only module that imports boto3. The rest of the application depends on a seven-method \code{Storage} protocol: \code{presign\_upload}, \code{presign\_download}, \code{head}, \code{read\_range}, \code{delete}, \code{list\_keys} and \code{check}. The implementation, \code{S3Storage}, is stored on \code{app.state} by the application factory and injected into routes through a \code{StorageDep} dependency, exactly like the mailer of Part~3.
+
+\paragraph{Synchronous library, asynchronous server.} boto3 performs blocking network calls. Calling it directly from an \code{async} route would freeze the event loop, and with it every other request, for the duration of each storage call. Requests that reach the server therefore run in a worker thread through \code{anyio.to\_thread.run\_sync}. Presigning is a local HMAC computation with no network access, so it runs inline.
+
+\paragraph{Two clients.} A signature covers the host name. The backend may reach MinIO under one name (\code{minio:9000} inside a container network) while browsers use another (\code{localhost:9000}, or a public domain in production). \code{S3Storage} therefore holds two clients with the same credentials: one for its own requests, configured with \code{S3\_ENDPOINT\_URL}, and one that only signs browser addresses, configured with \code{S3\_PUBLIC\_ENDPOINT\_URL}. In development both are \code{localhost}. The original project already separated a public client for the same reason.
+
+\paragraph{Compatibility settings.} Path-style addressing (\code{http://host/bucket/key}) avoids per-bucket DNS names. Since early~2025, boto3 adds CRC checksums to uploads by default; the client sends them only when an operation requires one, which every S3-compatible server accepts.
+
+\paragraph{Failures.} Every boto3 error becomes a \code{StorageError}, which a dedicated exception handler turns into a 503 response with the code \code{storage\_unavailable} and the French message \emph{``Le stockage des fichiers est momentanément indisponible''}. The readiness check of Part~2 now also calls \code{head\_bucket} with the backend's key, so a missing bucket or a revoked key takes the instance out of rotation instead of failing user requests one by one.
+
+% ==================================================================
+\section{The Upload Protocol}
+% ==================================================================
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=-0.82cm,
+  actor/.style={draw=accent, fill=notebg, thick, rounded corners=2pt, minimum width=24mm,
+    minimum height=7mm, font=\small},
+  msg/.style={-{Stealth[length=2mm]}, thick, draw=black!70},
+  note/.style={font=\scriptsize, fill=white, inner sep=1pt}]
+\node[actor] (b) at (0,0) {Browser};
+\node[actor] (a) at (6,0) {API};
+\node[actor] (m) at (12,0) {MinIO};
+\foreach \x in {0,6,12} \draw[codeframe, thick, dashed] (\x,0.6) -- (\x,9.4);
+\draw[msg] (0,1.4) -- node[note,above]{1.\ POST .../media/uploads \{name, type, size\}} (6,1.4);
+\node[note, right] at (6.1,2.2) {checks role, owner, kind, type, size};
+\node[note, right] at (6.1,2.8) {inserts asset \code{pending}};
+\draw[msg] (6,3.5) -- node[note,above]{2.\ signed form (key, type, size, 15 min)} (0,3.5);
+\draw[msg] (0,4.6) -- node[note,above,pos=0.5]{3.\ multipart POST: fields + file (direct transfer)} (12,4.6);
+\node[note, left] at (11.9,5.3) {checks signature and policy};
+\draw[msg] (0,6.2) -- node[note,above]{4.\ POST /media/\{asset\}/complete} (6,6.2);
+\draw[msg] (6,7.0) -- node[note,above]{5.\ HEAD, then range reads} (12,7.0);
+\node[note, right] at (6.1,7.8) {size, format, duration $\Rightarrow$ \code{ready}};
+\draw[msg] (6,8.7) -- node[note,above]{6.\ updated course, or French refusal} (0,8.7);
+\end{tikzpicture}
+\end{center}
+
+\paragraph{The ticket.} The request names the file, its content type and its size. The service accepts it only from the course's owner or an administrator, only for video and document lessons, only with the matching type and extension (\code{video/mp4} with \code{.mp4} or \code{.m4v}; \code{application/pdf} with \code{.pdf}), and only under the configured limit (1~Go for videos, 50~Mo for documents by default, quoted in French in the refusal). It then inserts a \code{pending} asset and returns the form.
+
+\paragraph{A form the store enforces.} The form is an S3 \emph{presigned POST}, not a presigned PUT. Its signed policy states conditions that MinIO checks before storing a single byte:
+\begin{lstlisting}[style=py]
+post = signer.generate_presigned_post(
+    Bucket=bucket, Key=key,                      # exactly this key
+    Fields={"Content-Type": content_type},
+    Conditions=[{"Content-Type": content_type},  # exactly this type
+                ["content-length-range", size, size]],   # exactly this size
+    ExpiresIn=15 * 60)
+\end{lstlisting}
+A presigned PUT cannot bound the size of the body. With the POST policy, a user who obtained a form for a 2~Mo PDF cannot use it to store a 2~Go file.
+
+\paragraph{Server-chosen keys.} The key is \code{lessons/<lesson id>/<asset id>.mp4}. The user's file name is kept only as display metadata, after removing any directory part (browsers on Windows may send \code{C:\textbackslash fakepath\textbackslash cours.pdf}). A key never contains user input, so no path trick or collision is possible, and the lesson prefix makes the bucket readable in the console.
+
+\paragraph{Completion.} The browser reports completion explicitly. Storage events (MinIO bucket notifications) could do it automatically but would require a message broker. The completion endpoint is idempotent: calling it again after success returns the same course, and calling it before the upload has arrived answers \code{media\_not\_received} (409) without changing anything, so the browser may simply retry.
+
+\begin{center}
+\begin{tikzpicture}[node distance=10mm and 26mm,
+  st/.style={draw=accent, fill=notebg, thick, rounded corners=8pt, minimum width=22mm,
+    minimum height=8mm, font=\small}]
+\node[st] (p) {pending};
+\node[st, right=of p] (r) {ready};
+\node[st, below=of p] (x) {rejected};
+\draw[flow] (p) -- node[lbl,above]{verified} (r);
+\draw[flow] (p) -- node[lbl,right]{invalid, wrong size, expired} (x);
+\end{tikzpicture}
+\end{center}
+
+A lesson has at most one \code{ready} asset, enforced by a partial unique index on \code{lesson\_id} \code{WHERE status = 'ready'}. Replacing a video promotes the new asset and deletes the old row in the same transaction. The lesson's \code{media} relationship is a read-only join on that condition, so loading a course tree also loads each lesson's current file in one extra statement. This design avoids the circular foreign key that a \code{lessons.media\_id} column would create.
+
+% ==================================================================
+\section{Verifying Files from Their Bytes}
+% ==================================================================
+
+A browser derives a file's type from its extension, and anyone can rename \code{programme.exe} to \code{cours.pdf}. Verification therefore reads the stored object itself, through range requests, after checking that its size equals the announced size. MinIO already enforces that size, but the check costs nothing, and it keeps the guarantee when the store is replaced by one that does not enforce policies (the test emulator is such a store).
+
+\paragraph{PDF.} The first kilobyte must contain \code{\%PDF-} and the last kilobyte the end-of-file marker \code{\%\%EOF}. The second check catches truncated uploads, which a header check alone accepts.
+
+\paragraph{MP4.} An MP4 file (ISO base media file format) is a sequence of \emph{boxes}, each introduced by a 4-byte big-endian size and a 4-byte type. A size of~1 announces a 64-bit size, and a size of~0 means ``to the end of the file''.
+
+\begin{center}
+\begin{tikzpicture}[
+  b/.style={draw=accent, thick, minimum height=8mm, font=\scriptsize, align=center, fill=notebg}]
+\node[b, minimum width=18mm] (f) at (0,0) {\code{ftyp}\\brand \code{isom}};
+\node[b, minimum width=62mm, right=0mm of f, fill=white] (d) {\code{mdat}: compressed video and audio (skipped)};
+\node[b, minimum width=34mm, right=0mm of d] (m) {\code{moov} $\supset$ \code{mvhd}\\timescale, duration};
+\draw[flow] ([yshift=-6mm]f.south west) -- node[lbl,below]{read 16 bytes per box header, jump by the box size} ([yshift=-6mm]m.south east);
+\end{tikzpicture}
+\end{center}
+
+The inspector walks the top-level boxes by reading only their headers. The first box must be \code{ftyp}, and its brand must not be QuickTime or an image format. A \code{moov} box (the index of the movie) must exist; its \code{mvhd} child gives the duration in units of a timescale, from which the service derives whole seconds rounded up. The media data (\code{mdat}) is never read, so verifying a one-gigabyte video costs a handful of small requests. A test asserts that inspecting a 5~MB file reads under one kilobyte. The measured duration becomes the lesson's \code{duration\_seconds}, which the catalogue already uses for course durations and which step~7 will use to compute watch coverage.
+
+A file that fails is marked \code{rejected} with its French reason, its object is deleted, and the response is a 422 such as \emph{``Le fichier n'est pas une vidéo MP4 valide.''} or \emph{``La vidéo MP4 est incomplète : son index (moov) est absent.''}
+
+\begin{pitfall}[Verification is not antivirus scanning]
+The checks prove that a file has the structure of an MP4 or a PDF, which stops renamed executables and broken uploads. They do not prove that a PDF is harmless: PDF readers have had vulnerabilities. Files are served with their verified content type and only to the users entitled to them. A production deployment exposed to untrusted authors would add a malware scanner at the completion step, which the protocol makes straightforward to insert.
+\end{pitfall}
+
+% ==================================================================
+\section{Playback and Downloads}
+% ==================================================================
+
+\code{GET /api/lessons/\{id\}/media} applies the lesson access rules of Section~\ref{sec:enrol}: enrolled learners, the course owner and administrators. It returns a presigned \code{GET} address with its expiry, content type, file name and size. Lesson and studio responses describe the file (\code{media}) but never contain an address, so no permanent link to a private object ever appears in a response, a log or a cache.
+
+\paragraph{Lifetime.} The original issued five-minute links. A video player, however, does not download a file once: it issues \code{Range} requests as the learner plays and seeks, and each of them must carry a valid signature. A link valid for two hours (\code{MEDIA\_DOWNLOAD\_URL\_MINUTES}) covers a viewing session; the player of step~6 requests a new link when one expires. The live check confirmed that the signed address answers \code{206 Partial Content} to a range request and \code{403} without its signature.
+
+\paragraph{Presentation.} The signature also covers two response overrides: the content type, and a \code{Content-Disposition} header written according to RFC~6266. It carries an ASCII fallback name and the exact UTF-8 name in its \code{filename*} parameter, so a document called ``Leçon~1.pdf'' downloads under that name, accents included.
+
+% ==================================================================
+\section{Credentials, Policy and CORS}
+% ==================================================================
+
+Until step~3 the backend used MinIO's root account. Root can delete every bucket, create users and change any setting; holding it in the API's environment means that a leak of that environment compromises the whole store. Step~4 separates the two roles:
+
+\begin{itemize}
+  \item \code{MINIO\_ROOT\_USER} and \code{MINIO\_ROOT\_PASSWORD} start the server and are used by the one-shot \code{minio-setup} container, and by the developer in the web console;
+  \item \code{S3\_ACCESS\_KEY} (\code{lms-api}) and \code{S3\_SECRET\_KEY} belong to the backend, which may only use the media bucket.
+\end{itemize}
+
+On every \code{docker compose up}, \code{minio-setup} runs \file{infra/minio/setup.sh} with the \code{mc} client. It waits for the server, creates the bucket, sets its anonymous access to \code{none}, installs the \code{lms-api} policy and creates the backend's user with the policy attached. Each command either creates its object or confirms that it exists, so the script is safe to repeat; it also refuses a configuration in which the backend's key equals the root user.
+
+\begin{lstlisting}[language={}]
+{ "Statement": [
+  { "Effect": "Allow", "Action": ["s3:GetBucketLocation", "s3:ListBucket"],
+    "Resource": ["arn:aws:s3:::lms-media"] },
+  { "Effect": "Allow", "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+    "Resource": ["arn:aws:s3:::lms-media/*"] } ] }
+\end{lstlisting}
+
+The policy grants nothing outside the bucket: no other bucket, no bucket creation or deletion, no policy or user administration. Presigned requests inherit the rights of the key that signed them, so the forms and links handed to browsers are confined in the same way.
+
+\paragraph{CORS.} The upload in step~3 of the protocol is a cross-origin request: the page comes from \code{http://localhost:5173} and the form targets \code{http://localhost:9000}. Browsers send it only if the target allows the page's origin. MinIO does not implement per-bucket CORS rules; it is configured globally through \code{MINIO\_API\_CORS\_ALLOW\_ORIGIN}, which the compose file sets to \code{FRONTEND\_URL}. Playback through a \code{<video>} element or a link is not a CORS request and needs no such permission.
+
+\paragraph{Upgrading.} The \file{.env} of an earlier checkout holds the root credentials under the old names. \file{scripts/upgrade\_env\_step4.py} moves them to \code{MINIO\_ROOT\_*}, keeping their values because the MinIO data volume was initialised with them, generates a random secret for the new backend key, and saves a backup. \code{make doctor} detects a file that has not been upgraded.
+
+% ==================================================================
+\section{Keeping Database and Bucket Consistent}
+% ==================================================================
+
+The database and the bucket cannot share a transaction, so the order of operations decides which inconsistency can occur:
+
+\begin{itemize}
+  \item \textbf{Creating}: the asset row exists before any object (\code{pending}), so every stored object belongs to a known row, except when a client stores an object and never reports completion.
+  \item \textbf{Deleting}: rows are deleted and committed \emph{first}, objects afterwards. If the store is unreachable at that moment the request still succeeds, and the leftover bytes become orphans rather than the reverse, a row pointing to a missing file, which would break a lesson.
+\end{itemize}
+
+Both kinds of leftovers are removed by \code{make media-cleanup} (\code{python -m app.cli cleanup-media}). It turns \code{pending} assets whose form has expired into \code{rejected} ones and deletes their objects. It deletes \code{rejected} rows after seven days, which is long enough to investigate a refused upload. Finally it lists the \code{lessons/} prefix and deletes objects that no row refers to, provided they are more than a day old, so that an upload in progress is never touched. A scheduled job can run it in production.
+
+Deletion rules follow the history protection of step~3. Deleting a draft lesson, module or course deletes its files, and a published course's lesson can have its file \emph{replaced} but not removed (\code{media\_required}). Publishing requires every video and document lesson to have a verified file (\code{lesson\_media\_missing}), naming the lesson in French.
+
+% ==================================================================
+\section{API Surface after Step 4}
 % ==================================================================
 
 \begin{center}
@@ -455,6 +628,11 @@ PATCH, DELETE & \code{/api/studio/modules/\{id\}} & Edit, delete a module \\
 POST & \code{/api/studio/modules/\{id\}/lessons} & Add a lesson \\
 PUT & \code{/api/studio/modules/\{id\}/lessons/order} & Reorder lessons \\
 PATCH, DELETE & \code{/api/studio/lessons/\{id\}} & Edit, delete a lesson \\
+\midrule
+POST & \code{/api/studio/lessons/\{id\}/media/uploads} & Upload form for the lesson's file \\
+POST & \code{/api/studio/media/\{asset\}/complete} & Verify and attach (idempotent) \\
+DELETE & \code{/api/studio/lessons/\{id\}/media} & Remove the file of a draft course's lesson \\
+GET & \code{/api/lessons/\{id\}/media} & Signed playback or download link \\
 \bottomrule
 \end{tabularx}
 \end{center}
@@ -462,7 +640,7 @@ PATCH, DELETE & \code{/api/studio/lessons/\{id\}} & Edit, delete a lesson \\
 Fixed paths such as \code{/topics} and \code{/slug/\{slug\}} are declared before \code{/\{course\_id\}}. FastAPI tries routes in declaration order, and \code{/topics} would otherwise be captured by the parameterised route and rejected as an invalid UUID. Every mutating route is still protected by the CSRF dependency of Part~3, so an anonymous \code{PUT} on an enrolment answers \code{csrf\_failed} before authentication is even considered.
 
 % ==================================================================
-\section{Verification of Step 3}
+\section{Verification of Steps 3 and 4}
 % ==================================================================
 
 \begin{center}
@@ -474,13 +652,18 @@ Fixed paths such as \code{/topics} and \code{/slug/\{slug\}} are declared before
 \file{test\_catalogue.py} & 12 & Only published courses listed; drafts and archived courses answer 404 to outsiders; archived courses stay open to enrolled learners and refuse new ones; search by stem, without accents, in capitals, by prefix, with exclusion; \code{\%} treated literally; topic, level and tag filters; sorting and pagination \\
 \file{test\_learning.py} & 6 & Idempotent enrolment and departure; 401 for visitors; 403 before enrolment; previous and next links; author preview without progress; percentage, double ticks, completion milestone kept after un-ticking; French validation message \\
 \file{test\_studio.py} & 11 & Learners refused; unique slugs with suffixes; slug conflict; ownership and administrator override; publication checks; every status transition; structure lock after publication; renumbering; reorder contract; fixed lesson kind; studio counts \\
+\file{test\_media\_formats.py} & 12 & MP4 durations (moov before or after the data, 32- and 64-bit headers, 64-bit box sizes, no stated duration); media data never read; executables, misplaced \code{ftyp}, missing index, QuickTime and truncated files refused; PDF header and end marker \\
+\file{test\_media.py} & 20 & Constrained forms; type, extension and French size limits; text lessons refused; Windows paths stripped; early completion retried; idempotent completion; disguised file rejected and deleted; size mismatch; replacement; other instructors refused; publication needs the file; removal rules; deletion of files with lessons; signed links for enrolled learners only, UTF-8 download names, unsigned access refused; cleanup of expired uploads, orphans and old records \\
+\file{test\_health.py} & 4 & Readiness reports the database and the bucket; a missing bucket answers 503 in French \\
 \bottomrule
 \end{tabularx}
 \end{center}
 
-The suite now has 91 tests and runs in about thirty seconds against a real PostgreSQL database, so the French stemming, the \code{unaccent} wrapper, the generated column and the \code{ON CONFLICT} statements are exercised by the database that runs them in production. \code{alembic check} confirms that the models and the migrations agree.
+The suite now has 124 tests and runs in about forty seconds against a real PostgreSQL database, so the French stemming, the \code{unaccent} wrapper, the generated column, the partial unique index and the \code{ON CONFLICT} statements are exercised by the database that runs them in production. Storage tests use moto, an S3 emulator started in-process on a local port: the application talks to it with its real boto3 code over HTTP, and the tests upload with the presigned forms exactly as a browser does. \code{alembic check} confirms that the models and the migrations agree.
 
-The seeded catalogue was also queried on a running server: \emph{recommandations} returns the recommender-systems course with its ninety minutes; \emph{donnees}, without its accent, returns the three courses mentioning data; the draft course answers ``Cours introuvable''; and a lesson requested without a session answers in French that the visitor must sign in.
+Two properties cannot be shown with the emulator, which does not enforce policies: MinIO's refusal of a file that breaks the signed policy, and the restrictions of the \code{lms-api} key. The setup script was exercised with a stand-in \code{mc} that records its calls, and both properties are part of the manual check run against MinIO itself (Part~9).
+
+On a running server, \file{scripts/upload\_media.py} performed the browser's three steps: a renamed executable was stored, then refused with ``Le fichier n'est pas une vidéo MP4 valide'', and a real MP4 was accepted with its duration of 755~seconds read from the file. The seeded catalogue was also queried: \emph{recommandations} returns the recommender-systems course with its ninety minutes; \emph{donnees}, without its accent, returns the three courses mentioning data; the draft course answers ``Cours introuvable''; and a lesson requested without a session answers in French that the visitor must sign in.
 
 % ==================================================================
 \section{Compared with the Original}
@@ -498,6 +681,12 @@ Authoring & Administrator only & Instructors own their courses; administrators e
 Enrolment & None & Idempotent enrolment, departure, completion milestone \\
 Search & Unescaped \code{ILIKE} on resource titles & French stemming, accent-insensitive, ranked, indexed; escaped prefix fallback \\
 Identifiers & Strings chosen by the client & UUIDs and generated, readable slugs \\
+Uploads & Streamed through the API into a temporary file, 200~Mo cap & Direct to storage with a form the store enforces; 1~Go and 50~Mo, configurable \\
+File checks & First 32 bytes & Exact size, MP4 box structure and index, PDF header and end marker \\
+Durations & Not measured & Read from the MP4 movie header \\
+Replacement & Refused (new resource needed) & Atomic replacement; old object deleted \\
+Links & 5 minutes, any logged-in user & 2 hours, access rules of the lesson, UTF-8 file names \\
+Storage key & Root credentials & Restricted key on one private bucket \\
 Tags & JSON & Text array with containment filter \\
 Queries & Per-item loading & Fixed number of statements per page; lazy loading forbidden \\
 \bottomrule

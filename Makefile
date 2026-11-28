@@ -2,8 +2,8 @@
 # Every target is a plain command that you can also type yourself.
 
 .DEFAULT_GOAL := help
-.PHONY: help doctor up down ps logs storage-check reset-data \
-        install api migrate migration admin seed db-shell test lint format check
+.PHONY: help doctor up down ps logs storage-setup storage-check reset-data \
+        install api migrate migration admin seed media-cleanup db-shell test lint format check
 
 BACKEND := cd backend &&
 
@@ -26,6 +26,9 @@ ps: ## Show the state of the services
 
 logs: ## Follow the logs of all services
 	docker compose logs -f
+
+storage-setup: ## Re-run the MinIO setup (bucket, policy, backend user)
+	docker compose run --rm minio-setup
 
 storage-check: ## Run the guided MinIO check
 	uv run --env-file .env scripts/storage_check.py
@@ -55,6 +58,9 @@ admin: ## Create (or promote) the administrator from ADMIN_EMAIL in .env
 
 seed: ## Load the French demonstration catalogue (idempotent)
 	$(BACKEND) uv run python -m app.cli seed-demo
+
+media-cleanup: ## Remove expired uploads and orphan files from MinIO
+	$(BACKEND) uv run python -m app.cli cleanup-media
 
 test: ## Run the backend test suite
 	$(BACKEND) uv run pytest

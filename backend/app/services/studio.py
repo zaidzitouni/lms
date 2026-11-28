@@ -30,6 +30,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core import messages
 from app.core.errors import ConflictError, InvalidInputError, NotFoundError, PermissionDeniedError
+from app.core.storage import Storage, delete_quietly
 from app.core.time import utcnow
 from app.models.course import (
     Course,
@@ -39,6 +40,7 @@ from app.models.course import (
     Lesson,
     LessonKind,
 )
+from app.models.media import MediaAsset
 from app.models.user import User, UserRole
 from app.schemas.course import (
     CourseCreate,
@@ -72,7 +74,7 @@ def _ensure_editor(course: Course, user: User) -> None:
         raise PermissionDeniedError(messages.NOT_COURSE_OWNER, code="not_course_owner")
 
 
-async def _editable_course(db: AsyncSession, user: User, course_id: uuid.UUID) -> Course:
+async def editable_course(db: AsyncSession, user: User, course_id: uuid.UUID) -> Course:
     course = await catalog.load_course_tree(db, course_id=course_id)
     _ensure_editor(course, user)
     return course
@@ -84,14 +86,14 @@ async def _editable_module(
     course_id = await db.scalar(select(CourseModule.course_id).where(CourseModule.id == module_id))
     if course_id is None:
         raise NotFoundError(messages.MODULE_NOT_FOUND)
-    course = await _editable_course(db, user, course_id)
+    course = await editable_course(db, user, course_id)
     return catalog.find_module(course, module_id), course
 
 
-async def _editable_lesson(
+async def editable_lesson(
     db: AsyncSession, user: User, lesson_id: uuid.UUID
 ) -> tuple[CourseModule, Lesson, Course]:
-    course = await _editable_course(db, user, await catalog.course_id_of_lesson(db, lesson_id))
+    course = await editable_course(db, user, await catalog.course_id_of_lesson(db, lesson_id))
     module, lesson = catalog.find_lesson(course, lesson_id)
     return module, lesson, course
 
@@ -202,7 +204,7 @@ async def list_courses(
 
 
 async def get_course(db: AsyncSession, user: User, course_id: uuid.UUID) -> StudioCourse:
-    course = await _editable_course(db, user, course_id)
+    course = await editable_course(db, user, course_id)
     return StudioCourse.model_validate(course).model_copy(
         update={
             "enrollment_count": await _enrollment_count(db, course.id),
@@ -227,7 +229,7 @@ async def create_course(db: AsyncSession, owner: User, data: CourseCreate) -> St
 async def update_course(
     db: AsyncSession, user: User, course_id: uuid.UUID, changes: CourseUpdate
 ) -> StudioCourse:
-    course = await _editable_course(db, user, course_id)
+    course = await editable_course(db, user, course_id)
     data = changes.model_dump(exclude_unset=True)
     if "slug" in data and await _slug_taken(db, data["slug"], exclude=course.id):
         raise ConflictError(messages.SLUG_TAKEN, code="slug_taken")
@@ -246,12 +248,17 @@ def _ensure_publishable(course: Course) -> None:
             raise ConflictError(
                 messages.TEXT_LESSON_EMPTY.format(title=lesson.title), code="lesson_empty"
             )
+        if lesson.kind is not LessonKind.TEXT and lesson.media is None:
+            raise ConflictError(
+                messages.LESSON_MEDIA_MISSING.format(title=lesson.title),
+                code="lesson_media_missing",
+            )
 
 
 async def change_status(
     db: AsyncSession, user: User, course_id: uuid.UUID, new_status: CourseStatus
 ) -> StudioCourse:
-    course = await _editable_course(db, user, course_id)
+    course = await editable_course(db, user, course_id)
     if new_status is course.status:
         return await get_course(db, user, course.id)  # idempotent
     if new_status not in TRANSITIONS[course.status]:
@@ -268,12 +275,18 @@ async def change_status(
     return await get_course(db, user, course.id)
 
 
-async def delete_course(db: AsyncSession, user: User, course_id: uuid.UUID) -> None:
-    course = await _editable_course(db, user, course_id)
+async def delete_course(
+    db: AsyncSession, storage: Storage, user: User, course_id: uuid.UUID
+) -> None:
+    course = await editable_course(db, user, course_id)
     if course.published_at is not None:
         raise ConflictError(messages.COURSE_DELETE_LOCKED, code="structure_locked")
-    await db.delete(course)  # modules and lessons follow (cascade)
+    keys = await _object_keys(
+        db, [lesson.id for module in course.modules for lesson in module.lessons]
+    )
+    await db.delete(course)  # modules, lessons and media rows follow (cascade)
     await db.commit()
+    await delete_quietly(storage, keys)
 
 
 # ---------------------------------------------------------------------------
@@ -284,7 +297,7 @@ async def delete_course(db: AsyncSession, user: User, course_id: uuid.UUID) -> N
 async def add_module(
     db: AsyncSession, user: User, course_id: uuid.UUID, data: ModuleCreate
 ) -> StudioCourse:
-    course = await _editable_course(db, user, course_id)
+    course = await editable_course(db, user, course_id)
     db.add(CourseModule(**data.model_dump(), course_id=course.id, position=len(course.modules) + 1))
     await _refresh_search(db, course.id)
     return await get_course(db, user, course.id)
@@ -300,20 +313,24 @@ async def update_module(
     return await get_course(db, user, course.id)
 
 
-async def delete_module(db: AsyncSession, user: User, module_id: uuid.UUID) -> StudioCourse:
+async def delete_module(
+    db: AsyncSession, storage: Storage, user: User, module_id: uuid.UUID
+) -> StudioCourse:
     module, course = await _editable_module(db, user, module_id)
     _ensure_structure_deletable(course)
+    keys = await _object_keys(db, [lesson.id for lesson in module.lessons])
     await db.delete(module)
     await db.flush()
     _renumber([m for m in course.modules if m.id != module.id])
     await _refresh_search(db, course.id)
+    await delete_quietly(storage, keys)
     return await get_course(db, user, course.id)
 
 
 async def reorder_modules(
     db: AsyncSession, user: User, course_id: uuid.UUID, ids: Sequence[uuid.UUID]
 ) -> StudioCourse:
-    course = await _editable_course(db, user, course_id)
+    course = await editable_course(db, user, course_id)
     _renumber(_in_requested_order(course.modules, ids))
     await db.commit()
     return await get_course(db, user, course.id)
@@ -336,7 +353,7 @@ async def add_lesson(
 async def update_lesson(
     db: AsyncSession, user: User, lesson_id: uuid.UUID, changes: LessonUpdate
 ) -> StudioCourse:
-    _module, lesson, course = await _editable_lesson(db, user, lesson_id)
+    _module, lesson, course = await editable_lesson(db, user, lesson_id)
     data = changes.model_dump(exclude_unset=True)
     emptied = lesson.kind is LessonKind.TEXT and "body" in data and not data["body"].strip()
     if emptied and course.status is CourseStatus.PUBLISHED:
@@ -350,13 +367,17 @@ async def update_lesson(
     return await get_course(db, user, course.id)
 
 
-async def delete_lesson(db: AsyncSession, user: User, lesson_id: uuid.UUID) -> StudioCourse:
-    module, lesson, course = await _editable_lesson(db, user, lesson_id)
+async def delete_lesson(
+    db: AsyncSession, storage: Storage, user: User, lesson_id: uuid.UUID
+) -> StudioCourse:
+    module, lesson, course = await editable_lesson(db, user, lesson_id)
     _ensure_structure_deletable(course)
+    keys = await _object_keys(db, [lesson.id])
     await db.delete(lesson)
     await db.flush()
     _renumber([item for item in module.lessons if item.id != lesson.id])
     await _refresh_search(db, course.id)
+    await delete_quietly(storage, keys)
     return await get_course(db, user, course.id)
 
 
@@ -367,6 +388,20 @@ async def reorder_lessons(
     _renumber(_in_requested_order(module.lessons, ids))
     await db.commit()
     return await get_course(db, user, course.id)
+
+
+async def _object_keys(db: AsyncSession, lesson_ids: Sequence[uuid.UUID]) -> list[str]:
+    """Storage keys of every asset (any status) of the given lessons.
+
+    Read before a deletion: the cascade removes the rows, and the objects
+    must then be removed from the bucket too.
+    """
+    if not lesson_ids:
+        return []
+    rows = await db.scalars(
+        select(MediaAsset.object_key).where(MediaAsset.lesson_id.in_(lesson_ids))
+    )
+    return list(rows)
 
 
 # ---------------------------------------------------------------------------

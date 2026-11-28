@@ -89,10 +89,37 @@ class Settings(BaseSettings):
     smtp_use_tls: bool = False  # implicit TLS (port 465)
     mail_from: str = "Plateforme d’apprentissage <no-reply@lms.local>"
 
+    # --- Object storage (MinIO in development, any S3 service in production) --
+    #: Address the *backend* uses to reach the S3 API.
+    s3_endpoint_url: str = "http://localhost:9000"
+    #: Address *browsers* use, written into presigned URLs. Empty means the
+    #: same as ``s3_endpoint_url`` (true in development: both are localhost).
+    s3_public_endpoint_url: str = ""
+    #: The backend's own restricted key, created by `make storage-setup`.
+    #: Never MinIO's root credentials.
+    s3_access_key: str = "lms-api"
+    s3_secret_key: SecretStr = SecretStr("")
+    s3_bucket: str = "lms-media"
+    s3_region: str = "us-east-1"
+
+    # --- Media uploads ---------------------------------------------------------
+    media_max_video_mb: int = Field(default=1024, ge=1)
+    media_max_document_mb: int = Field(default=50, ge=1)
+    #: Lifetime of an upload form. Short: it is used immediately.
+    media_upload_url_minutes: int = Field(default=15, ge=1, le=60)
+    #: Lifetime of a playback or download link. A video player keeps
+    #: requesting byte ranges, so this must exceed a typical viewing session;
+    #: the front end asks for a fresh link when one expires.
+    media_download_url_minutes: int = Field(default=120, ge=1, le=24 * 60)
+
     # --- Administrator bootstrap (used by `make admin`) -----------------------
     admin_email: str | None = None
     admin_password: SecretStr | None = None
     admin_display_name: str = "Administrateur"
+
+    @property
+    def s3_browser_endpoint_url(self) -> str:
+        return self.s3_public_endpoint_url or self.s3_endpoint_url
 
     def database_url(self, *, database: str | None = None) -> URL:
         """Build the SQLAlchemy URL for the async psycopg driver.

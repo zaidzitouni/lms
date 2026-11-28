@@ -40,6 +40,7 @@ from app.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin, enum_colu
 from app.models.user import LearnerLevel
 
 if TYPE_CHECKING:
+    from app.models.media import MediaAsset
     from app.models.user import User
 
 
@@ -52,8 +53,8 @@ class CourseStatus(StrEnum):
 
 
 class LessonKind(StrEnum):
-    VIDEO = "video"  # media stored in MinIO (step 4)
-    DOCUMENT = "document"  # PDF stored in MinIO (step 4)
+    VIDEO = "video"  # MP4 file in object storage
+    DOCUMENT = "document"  # PDF file in object storage
     TEXT = "text"  # Markdown body stored in the database
 
 
@@ -149,6 +150,14 @@ class Lesson(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     estimated_minutes: Mapped[int | None] = mapped_column(Integer)
 
     module: Mapped[CourseModule] = relationship(back_populates="lessons", lazy="raise")
+    #: The verified file of a video or document lesson, if any (read-only:
+    #: assets are managed by ``services/media.py``).
+    media: Mapped[MediaAsset | None] = relationship(
+        primaryjoin="and_(MediaAsset.lesson_id == Lesson.id, MediaAsset.status == 'ready')",
+        viewonly=True,
+        uselist=False,
+        lazy="raise",
+    )
 
 
 class Enrollment(UUIDPrimaryKeyMixin, Base):

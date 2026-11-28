@@ -16,6 +16,7 @@ from app.models.course import (
     LessonKind,
     LessonProgress,
 )
+from app.models.media import MediaAsset, MediaStatus
 from app.models.user import LearnerLevel, User, UserRole
 
 __all__ = [
@@ -29,6 +30,8 @@ __all__ = [
     "Lesson",
     "LessonKind",
     "LessonProgress",
+    "MediaAsset",
+    "MediaStatus",
     "PasswordResetToken",
     "User",
     "UserRole",

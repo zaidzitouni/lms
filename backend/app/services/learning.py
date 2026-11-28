@@ -22,6 +22,7 @@ from app.schemas.course import (
     ModuleRef,
     MyCourse,
 )
+from app.schemas.media import MediaInfo
 from app.services import catalog
 
 # ---------------------------------------------------------------------------
@@ -95,7 +96,7 @@ async def my_courses(db: AsyncSession, user: User) -> list[MyCourse]:
 # ---------------------------------------------------------------------------
 
 
-async def _lesson_with_course(
+async def lesson_with_course(
     db: AsyncSession, lesson_id: uuid.UUID
 ) -> tuple[CourseModule, Lesson, Course]:
     # The whole tree is needed anyway, for previous/next navigation.
@@ -105,7 +106,7 @@ async def _lesson_with_course(
     return module, lesson, course
 
 
-async def _check_lesson_access(db: AsyncSession, user: User, course: Course) -> Enrollment | None:
+async def check_lesson_access(db: AsyncSession, user: User, course: Course) -> Enrollment | None:
     """Authors and admins may preview; learners need an enrolment.
 
     Returns the enrolment (``None`` for an author previewing).
@@ -121,8 +122,8 @@ async def _check_lesson_access(db: AsyncSession, user: User, course: Course) -> 
 
 
 async def lesson_detail(db: AsyncSession, user: User, lesson_id: uuid.UUID) -> LessonDetail:
-    module, lesson, course = await _lesson_with_course(db, lesson_id)
-    enrollment = await _check_lesson_access(db, user, course)
+    module, lesson, course = await lesson_with_course(db, lesson_id)
+    enrollment = await check_lesson_access(db, user, course)
 
     ordered = catalog.lessons_in_order(course)
     index = next(i for i, item in enumerate(ordered) if item.id == lesson.id)
@@ -143,6 +144,7 @@ async def lesson_detail(db: AsyncSession, user: User, lesson_id: uuid.UUID) -> L
         previous_lesson_id=ordered[index - 1].id if index > 0 else None,
         next_lesson_id=ordered[index + 1].id if index + 1 < len(ordered) else None,
         completed=completed,
+        media=MediaInfo.model_validate(lesson.media) if lesson.media else None,
     )
 
 
@@ -154,8 +156,8 @@ async def set_lesson_completion(
     The first time every lesson is complete, the enrolment records a
     ``completed_at`` milestone.
     """
-    _module, lesson, course = await _lesson_with_course(db, lesson_id)
-    enrollment = await _check_lesson_access(db, user, course)
+    _module, lesson, course = await lesson_with_course(db, lesson_id)
+    enrollment = await check_lesson_access(db, user, course)
     if enrollment is None:  # an author previewing their own course
         raise PermissionDeniedError(messages.PROGRESS_REQUIRES_ENROLLMENT, code="not_enrolled")
 

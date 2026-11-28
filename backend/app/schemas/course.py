@@ -22,6 +22,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, field_validat
 from app.core import messages
 from app.models.course import CourseStatus, LessonKind
 from app.models.user import LearnerLevel
+from app.schemas.media import MediaInfo
 from app.schemas.user import UserPublic
 
 # ---------------------------------------------------------------------------
@@ -66,7 +67,6 @@ def _valid_slug(value: str) -> str:
 
 Slug = Annotated[str, Field(min_length=3, max_length=80), AfterValidator(_valid_slug)]
 
-DurationSeconds = Annotated[int, Field(ge=0, le=24 * 3600)]
 EstimatedMinutes = Annotated[int, Field(ge=0, le=24 * 60)]
 
 
@@ -131,12 +131,14 @@ class ModuleUpdate(_PartialUpdate):
 
 
 class LessonCreate(BaseModel):
+    """A new lesson. A video's duration is measured from its file (step 4),
+    never typed in, so it is not part of this request."""
+
     model_config = ConfigDict(extra="forbid")
 
     title: Title
     kind: LessonKind
     body: str = Field(default="", max_length=100_000)
-    duration_seconds: DurationSeconds | None = None
     estimated_minutes: EstimatedMinutes | None = None
 
 
@@ -145,7 +147,6 @@ class LessonUpdate(_PartialUpdate):
 
     title: Title | None = None
     body: str | None = Field(default=None, max_length=100_000)
-    duration_seconds: DurationSeconds | None = None
     estimated_minutes: EstimatedMinutes | None = None
 
     @field_validator("title", "body")
@@ -261,6 +262,8 @@ class LessonDetail(BaseModel):
     next_lesson_id: uuid.UUID | None
     #: ``None`` when the viewer is the author previewing without enrolment.
     completed: bool | None
+    #: File facts; the address itself comes from ``GET /lessons/{id}/media``.
+    media: MediaInfo | None = None
 
 
 class LessonProgressUpdate(BaseModel):
@@ -285,6 +288,8 @@ class StudioLesson(BaseModel):
     duration_seconds: int | None
     estimated_minutes: int | None
     updated_at: datetime
+    #: The verified file (video and document lessons).
+    media: MediaInfo | None = None
 
 
 class StudioModule(BaseModel):

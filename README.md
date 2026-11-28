@@ -31,13 +31,17 @@ integration, `uv`, Node.js 22+. See **[docs/setup-wsl.md](docs/setup-wsl.md)**.
 cp .env.example .env     # edit the secrets
 make doctor              # verify the environment
 make up                  # start PostgreSQL, MinIO, Mailpit
-make storage-check       # guided end-to-end MinIO test
+make storage-check       # guided end-to-end MinIO test (backend's key)
 make install             # Python dependencies (uv sync)
 make migrate             # create/upgrade the database schema
 make admin               # create the first administrator (ADMIN_EMAIL)
 make seed                # optional: French demonstration catalogue
 make api                 # API on http://localhost:8000/api/docs
 ```
+
+Upgrading an existing checkout from step 3 or earlier? Run
+`uv run scripts/upgrade_env_step4.py` once: it moves MinIO's root
+credentials to `MINIO_ROOT_*` and creates the backend's own key.
 
 | Service        | URL                     |
 |----------------|-------------------------|
@@ -54,7 +58,7 @@ make api                 # API on http://localhost:8000/api/docs
 | 1 | Backend foundations | done |
 | 2 | Accounts and security | done |
 | 3 | Learning domain (courses, modules, lessons, enrolment) | done |
-| 4 | MinIO integration (presigned upload/download) | |
+| 4 | MinIO integration (presigned upload/download) | done |
 | 5 | React foundations | |
 | 6 | Learner interface | |
 | 7 | Interaction tracking and analytics | |

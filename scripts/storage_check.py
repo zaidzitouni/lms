@@ -39,7 +39,7 @@ from botocore.client import Config
 from botocore.exceptions import ClientError, EndpointConnectionError
 
 TEST_KEY = "smoke-test/hello.txt"
-TEST_BODY = "Bonjour depuis le LMS !".encode("utf-8")
+TEST_BODY = b"Bonjour depuis le LMS !"
 
 
 @dataclass(frozen=True)
@@ -99,7 +99,16 @@ def ensure_bucket(client, bucket: str) -> bool:
     except ClientError as error:
         if error.response["Error"]["Code"] not in ("404", "NoSuchBucket", "NotFound"):
             raise
-    client.create_bucket(Bucket=bucket)
+    try:
+        client.create_bucket(Bucket=bucket)
+    except ClientError as error:
+        if error.response["Error"]["Code"] == "AccessDenied":
+            # Expected since step 4: the backend's key may not create buckets.
+            sys.exit(
+                f"The bucket '{bucket}' does not exist and this key may not create it.\n"
+                "Run `make storage-setup` (it creates the bucket with the root account)."
+            )
+        raise
     return True
 
 

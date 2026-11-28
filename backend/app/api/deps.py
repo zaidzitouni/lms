@@ -33,6 +33,7 @@ from app.core.database import Database
 from app.core.email import Mailer
 from app.core.errors import AuthenticationError, PermissionDeniedError
 from app.core.rate_limit import SlidingWindowLimiter
+from app.core.storage import Storage
 from app.models.auth import AuthSession
 from app.models.user import User, UserRole
 from app.services import sessions
@@ -52,6 +53,11 @@ async def get_db(request: Request) -> AsyncIterator[AsyncSession]:
 def get_mailer(request: Request) -> Mailer:
     mailer: Mailer = request.app.state.mailer
     return mailer
+
+
+def get_storage(request: Request) -> Storage:
+    storage: Storage = request.app.state.storage
+    return storage
 
 
 @dataclass(frozen=True)
@@ -75,6 +81,7 @@ def client_ip(request: Request) -> str:
 DbSession = Annotated[AsyncSession, Depends(get_db)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 MailerDep = Annotated[Mailer, Depends(get_mailer)]
+StorageDep = Annotated[Storage, Depends(get_storage)]
 LimitersDep = Annotated[Limiters, Depends(get_limiters)]
 
 # ---------------------------------------------------------------------------

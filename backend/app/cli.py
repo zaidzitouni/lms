@@ -5,6 +5,7 @@ Usage (from ``backend/``)::
     uv run python -m app.cli create-admin
     uv run python -m app.cli create-admin --email admin@exemple.fr --name "Équipe pédagogique"
     uv run python -m app.cli seed-demo
+    uv run python -m app.cli cleanup-media
 
 The e-mail and password default to ``ADMIN_EMAIL`` and ``ADMIN_PASSWORD``
 from ``.env``. When no password is configured, it is asked interactively,
@@ -31,12 +32,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import Settings, get_settings
 from app.core.database import Database
 from app.core.errors import AppError
+from app.core.storage import S3Storage, StorageError
 from app.demo_content import COURSES
 from app.models.course import Course, CourseStatus, LessonKind
 from app.models.user import UserRole
 from app.schemas.course import CourseCreate, LessonCreate, ModuleCreate
 from app.schemas.user import NewPassword
-from app.services import studio, users
+from app.services import media, studio, users
 
 
 async def create_admin(
@@ -166,6 +168,15 @@ async def _run_seed(settings: Settings) -> list[str]:
         await database.dispose()
 
 
+async def _run_cleanup(settings: Settings) -> media.CleanupReport:
+    database = Database(settings)
+    try:
+        async with database.session_factory() as db:
+            return await media.cleanup(db, S3Storage(settings), settings)
+    finally:
+        await database.dispose()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -173,9 +184,22 @@ def main(argv: list[str] | None = None) -> int:
     admin.add_argument("--email", help="defaults to ADMIN_EMAIL")
     admin.add_argument("--name", help="display name, defaults to ADMIN_DISPLAY_NAME")
     commands.add_parser("seed-demo", help="create the French demonstration catalogue")
+    commands.add_parser("cleanup-media", help="remove expired uploads and orphan objects")
     args = parser.parse_args(argv)
 
     settings = get_settings()
+    if args.command == "cleanup-media":
+        try:
+            result = asyncio.run(_run_cleanup(settings))
+        except StorageError as error:
+            print(f"Storage unreachable: {error}")
+            return 1
+        print(
+            f"Expired uploads: {result.expired_uploads}, "
+            f"old rejected records removed: {result.rejected_rows_removed}, "
+            f"orphan objects deleted: {result.orphan_objects_removed}"
+        )
+        return 0
     if args.command == "seed-demo":
         for line in asyncio.run(_run_seed(settings)):
             print(line)

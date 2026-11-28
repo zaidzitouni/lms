@@ -115,7 +115,9 @@ cp .env.example .env          # then edit .env and replace every "change-me"
 make doctor                   # checks all of the above
 make up                       # = docker compose up -d
 make ps                       # all services should be "running"
-                              # (minio-volume-init shows "exited (0)": normal)
+docker compose logs minio-setup   # should end with "MinIO is ready for the LMS."
+                              # (minio-volume-init and minio-setup are one-shot
+                              #  helpers: "exited (0)" in `docker compose ps -a`)
 make storage-check            # guided MinIO test, see below
 ```
 
@@ -147,10 +149,56 @@ S3-compatible service later is a configuration change, not a code change.
 | 9000 | S3 API               | the backend (and presigned URLs) |
 | 9001 | Web console          | you, in the Windows browser      |
 
-Open <http://localhost:9001> and log in with `S3_ACCESS_KEY` /
-`S3_SECRET_KEY` from `.env`. After `make storage-check` you will see the
-`lms-media` bucket. Note that the console in recent community builds is
-mostly an object browser. Administration is done through the API.
+Open <http://localhost:9001> and log in with `MINIO_ROOT_USER` /
+`MINIO_ROOT_PASSWORD` from `.env`. You will see the `lms-media` bucket.
+Note that the console in recent community builds is mostly an object
+browser. Administration is done with the `mc` command (see below).
+
+**Two accounts, on purpose.** MinIO has a *root* account that can do
+anything, including deleting every bucket. The backend must not hold it.
+On every `docker compose up`, a short-lived container called
+`minio-setup` (script: `infra/minio/setup.sh`) logs in as root and:
+
+1. creates the `lms-media` bucket;
+2. makes it **private**: no object can be read without a signature;
+3. installs a **policy** named `lms-api` (file
+   `infra/minio/lms-api-policy.json`) allowing exactly: list this bucket,
+   and read, write and delete objects *inside this bucket*;
+4. creates the user `S3_ACCESS_KEY` (`lms-api`) and attaches the policy.
+
+The backend then works with `S3_ACCESS_KEY` / `S3_SECRET_KEY`. If that
+key leaked, it could not touch other buckets or change any setting.
+`make storage-setup` re-runs the script by hand.
+
+**How an upload works (step 4).** The file never goes through the API:
+
+1. the browser asks the API: "I want to upload `cours.pdf`, 2 MB";
+2. the API checks the request and answers with a **presigned upload
+   form**: a signed policy that MinIO itself enforces (this exact key, this
+   type, this exact size, valid 15 minutes);
+3. the browser sends the file straight to MinIO with that form;
+4. the browser tells the API it has finished; the API reads the first and
+   last bytes of the stored object to check that it really is a PDF (or an
+   MP4, whose duration it reads from the file), then attaches it to the
+   lesson. A fake file is deleted and refused with a French message.
+
+Learners then receive a **presigned download link** valid for two hours.
+The `<video>` element streams from it, requesting byte ranges as you seek.
+
+Try it before the React interface exists:
+
+```sh
+uv run scripts/upload_media.py --email you@example.com LESSON_ID video.mp4
+```
+
+(The lesson must be a `video` or `document` lesson of a course you own;
+create one in the API docs under *studio*.)
+
+**CORS.** The browser page lives on `http://localhost:5173` and the
+upload goes to `http://localhost:9000`, a different *origin*. Browsers
+only allow such cross-origin requests when the target says so. MinIO is
+started with `MINIO_API_CORS_ALLOW_ORIGIN` set to `FRONTEND_URL`, so it
+accepts requests from the React app and no other web site.
 
 **About the image.** MinIO Inc. stopped publishing free Docker images in
 October 2025 and archived the community repository in 2026. We use
@@ -168,6 +216,8 @@ Mailpit pretends to be an SMTP server. Every e-mail the backend sends
 
 | Symptom | Fix |
 |---|---|
+| `/api/health/ready` answers 503 with `storage_unavailable` | `docker compose logs minio-setup`; then `make storage-setup` |
+| `minio-setup` says "MinIO did not answer" | `docker compose logs minio`: usually wrong `MINIO_ROOT_*` values for an existing volume |
 | `docker: command not found` in WSL | Enable WSL integration for Ubuntu in Docker Desktop, then reopen the terminal |
 | `port is already allocated` | Change the port in `.env` (e.g. `POSTGRES_PORT=5433`) and `make up` again |
 | MinIO restarts in a loop | `docker compose logs minio`. A permission error on `/data` means `minio-volume-init` did not run: `docker compose up -d --force-recreate` |

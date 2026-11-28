@@ -15,6 +15,7 @@
 #   docker compose up -d        start everything in the background
 #   docker compose ps           show the state of each service
 #   docker compose logs -f minio
+#   docker compose logs minio-setup   what the MinIO setup did
 #   docker compose down         stop (data is kept in named volumes)
 
 name: lms
@@ -55,8 +56,13 @@ services:
     image: cgr.dev/chainguard/minio:latest
     command: ["server", "/data", "--address", ":9000", "--console-address", ":9001"]
     environment:
-      MINIO_ROOT_USER: ${S3_ACCESS_KEY:?Copy .env.example to .env first}
-      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?Copy .env.example to .env first}
+      # Root account: used only by `minio-setup` below and by you in the
+      # console. The backend has its own restricted key (S3_ACCESS_KEY).
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Set MINIO_ROOT_USER in .env (see .env.example)}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
+      # Browsers upload directly to MinIO from the React app's origin: allow
+      # exactly that origin for cross-origin (CORS) requests.
+      MINIO_API_CORS_ALLOW_ORIGIN: ${FRONTEND_URL:-http://localhost:5173}
     ports:
       - "127.0.0.1:${MINIO_API_PORT:-9000}:9000"      # S3 API (used by code)
       - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"  # web console (used by you)
@@ -65,6 +71,25 @@ services:
     depends_on:
       minio-volume-init:
         condition: service_completed_successfully
+
+  # One-shot helper: creates the bucket, keeps it private and gives the
+  # backend its own restricted user. Runs on every `docker compose up` and
+  # exits ("Exited (0)" in `docker compose ps -a` is the expected state).
+  minio-setup:
+    # The "-dev" variant includes a shell, needed to run the script.
+    image: cgr.dev/chainguard/minio-client:latest-dev
+    entrypoint: ["/bin/sh", "/setup/setup.sh"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Set MINIO_ROOT_USER in .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?Set S3_ACCESS_KEY in .env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?Set S3_SECRET_KEY in .env}
+      S3_BUCKET: ${S3_BUCKET:-lms-media}
+    volumes:
+      - ./infra/minio:/setup:ro
+    depends_on:
+      - minio
+    restart: "no"
 
   mailpit:
     image: axllent/mailpit:latest

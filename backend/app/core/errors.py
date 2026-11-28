@@ -29,6 +29,7 @@ from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core import messages
+from app.core.storage import StorageError
 from app.core.validation_fr import FieldError, translate_errors
 
 logger = logging.getLogger(__name__)
@@ -196,9 +197,21 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
     return _error_json(500, messages.INTERNAL_ERROR, "internal_error")
 
 
+async def storage_error_handler(request: Request, exc: Exception) -> JSONResponse:
+    """The object store is down or misconfigured: a 503, never a 500.
+
+    The cause is already logged by the storage module; clients only learn
+    that they should retry later.
+    """
+    return await app_error_handler(
+        request, ServiceUnavailableError(messages.STORAGE_UNAVAILABLE, code="storage_unavailable")
+    )
+
+
 def install_exception_handlers(app: FastAPI) -> None:
     """Register every handler on ``app``. Called once by the app factory."""
     app.add_exception_handler(AppError, app_error_handler)
+    app.add_exception_handler(StorageError, storage_error_handler)
     app.add_exception_handler(StarletteHTTPException, http_exception_handler)
     app.add_exception_handler(RequestValidationError, validation_exception_handler)
     app.add_exception_handler(Exception, unhandled_exception_handler)
