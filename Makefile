@@ -3,7 +3,7 @@
 
 .DEFAULT_GOAL := help
 .PHONY: help doctor up down ps logs storage-check reset-data \
-        install api migrate migration admin db-shell test lint format check
+        install api migrate migration admin seed db-shell test lint format check
 
 BACKEND := cd backend &&
 
@@ -52,6 +52,9 @@ migration: ## Draft a migration from the models: make migration m="add users"
 
 admin: ## Create (or promote) the administrator from ADMIN_EMAIL in .env
 	$(BACKEND) uv run python -m app.cli create-admin
+
+seed: ## Load the French demonstration catalogue (idempotent)
+	$(BACKEND) uv run python -m app.cli seed-demo
 
 test: ## Run the backend test suite
 	$(BACKEND) uv run pytest

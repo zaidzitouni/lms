@@ -7,6 +7,29 @@ no change is refused, which usually means a module is missing below).
 
 from app.models.auth import AuthSession, PasswordResetToken
 from app.models.base import Base
+from app.models.course import (
+    Course,
+    CourseModule,
+    CourseStatus,
+    Enrollment,
+    Lesson,
+    LessonKind,
+    LessonProgress,
+)
 from app.models.user import LearnerLevel, User, UserRole
 
-__all__ = ["AuthSession", "Base", "LearnerLevel", "PasswordResetToken", "User", "UserRole"]
+__all__ = [
+    "AuthSession",
+    "Base",
+    "Course",
+    "CourseModule",
+    "CourseStatus",
+    "Enrollment",
+    "LearnerLevel",
+    "Lesson",
+    "LessonKind",
+    "LessonProgress",
+    "PasswordResetToken",
+    "User",
+    "UserRole",
+]

@@ -6,8 +6,9 @@ from fastapi import APIRouter, status
 
 from app.api.deps import CurrentAuth, CurrentUser, DbSession
 from app.api.responses import error_responses
+from app.schemas.course import MyCourse
 from app.schemas.user import PasswordChange, ProfileUpdate, UserPrivate
-from app.services import sessions, users
+from app.services import learning, sessions, users
 
 router = APIRouter(prefix="/me", tags=["me"], responses=error_responses(401))
 
@@ -49,3 +50,8 @@ async def change_my_password(data: PasswordChange, auth: CurrentAuth, db: DbSess
 async def logout_other_sessions(auth: CurrentAuth, db: DbSession) -> None:
     await sessions.revoke_all(db, auth.user.id, except_session_id=auth.session.id)
     await db.commit()
+
+
+@router.get("/courses", summary="My enrolled courses with progress")
+async def my_courses(user: CurrentUser, db: DbSession) -> list[MyCourse]:
+    return await learning.my_courses(db, user)

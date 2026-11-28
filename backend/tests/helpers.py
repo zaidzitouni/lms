@@ -61,3 +61,73 @@ async def logout(client: AsyncClient) -> Response:
     response = await client.post("/api/auth/logout")
     sync_csrf(client)
     return response
+
+
+# --- Learning domain --------------------------------------------------------
+
+
+async def make_instructor(
+    client: AsyncClient,
+    db: AsyncSession,
+    email: str = "prof@example.com",
+    *,
+    display_name: str = "Claire Dubois",
+) -> dict[str, Any]:
+    """Register ``email`` on ``client`` and give the account the instructor role."""
+    user = await register(client, email, display_name=display_name)
+    await set_role(db, email, UserRole.INSTRUCTOR)
+    return user
+
+
+async def build_course(
+    client: AsyncClient,
+    title: str = "Les bases de Python",
+    *,
+    lessons: tuple[str, ...] = ("Variables", "Boucles"),
+    publish: bool = True,
+    topic: str = "Programmation",
+    level: str = "beginner",
+    tags: tuple[str, ...] = ("python",),
+    summary: str = "",
+) -> dict[str, Any]:
+    """Create a one-module course of text lessons through the studio API."""
+    response = await client.post(
+        "/api/studio/courses",
+        json={
+            "title": title,
+            "summary": summary,
+            "topic": topic,
+            "level": level,
+            "tags": list(tags),
+        },
+    )
+    assert response.status_code == 201, response.text
+    course = response.json()
+    response = await client.post(
+        f"/api/studio/courses/{course['id']}/modules", json={"title": "Module 1"}
+    )
+    assert response.status_code == 201, response.text
+    module_id = response.json()["modules"][0]["id"]
+    for lesson in lessons:
+        response = await client.post(
+            f"/api/studio/modules/{module_id}/lessons",
+            json={
+                "title": lesson,
+                "kind": "text",
+                "body": f"Contenu : {lesson}",
+                "estimated_minutes": 10,
+            },
+        )
+        assert response.status_code == 201, response.text
+    course = response.json()
+    if publish:
+        response = await client.put(
+            f"/api/studio/courses/{course['id']}/status", json={"status": "published"}
+        )
+        assert response.status_code == 200, response.text
+        course = response.json()
+    return course  # type: ignore[no-any-return]
+
+
+def lesson_ids(course: dict[str, Any]) -> list[str]:
+    return [lesson["id"] for module in course["modules"] for lesson in module["lessons"]]

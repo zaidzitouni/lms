@@ -82,3 +82,40 @@ CANNOT_DEACTIVATE_SELF: Final = "Vous ne pouvez pas désactiver votre propre com
 # --- E-mail subjects ----------------------------------------------------------
 EMAIL_SUBJECT_WELCOME: Final = "Bienvenue sur la plateforme d’apprentissage"
 EMAIL_SUBJECT_PASSWORD_RESET: Final = "Réinitialisation de votre mot de passe"
+
+# --- Courses: catalogue and learning ------------------------------------------
+COURSE_NOT_FOUND: Final = "Cours introuvable."
+MODULE_NOT_FOUND: Final = "Module introuvable."
+LESSON_NOT_FOUND: Final = "Leçon introuvable."
+NOT_ENROLLED: Final = "Inscrivez-vous à ce cours pour accéder à ses leçons."
+COURSE_CLOSED: Final = "Ce cours n’accepte plus de nouvelles inscriptions."
+PROGRESS_REQUIRES_ENROLLMENT: Final = (
+    "Vous devez être inscrit à ce cours pour enregistrer votre progression."
+)
+TAG_INVALID: Final = "Chaque mot-clé doit contenir entre 1 et 50 caractères."
+
+# --- Courses: authoring (studio) ----------------------------------------------
+NOT_COURSE_OWNER: Final = "Seul l’auteur du cours ou un administrateur peut le modifier."
+SLUG_TAKEN: Final = "Cette adresse de cours est déjà utilisée."
+SLUG_INVALID: Final = (
+    "L’adresse du cours ne peut contenir que des lettres minuscules sans accent, "
+    "des chiffres et des tirets."
+)
+COURSE_EMPTY: Final = "Ajoutez au moins une leçon avant de publier le cours."
+TEXT_LESSON_EMPTY: Final = "La leçon « {title} » n’a pas encore de contenu."
+INVALID_STATUS_TRANSITION: Final = (
+    "Ce changement de statut n’est pas possible depuis l’état actuel du cours."
+)
+UNPUBLISH_WITH_LEARNERS: Final = (
+    "Des apprenants sont inscrits : archivez le cours plutôt que de le repasser en brouillon."
+)
+STRUCTURE_LOCKED: Final = (
+    "Ce cours a déjà été publié : ses modules et leçons ne peuvent plus être supprimés, "
+    "afin de préserver l’historique des apprenants. Archivez le cours si nécessaire."
+)
+COURSE_DELETE_LOCKED: Final = (
+    "Ce cours a déjà été publié et ne peut plus être supprimé. Archivez-le plutôt."
+)
+REORDER_MISMATCH: Final = (
+    "La liste doit contenir exactement les éléments actuels, chacun une seule fois."
+)

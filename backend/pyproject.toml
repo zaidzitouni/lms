@@ -66,6 +66,8 @@ ignore = ["RUF001", "RUF002", "RUF003"]  # French typography uses ’ « » on p
 "app/core/messages.py" = ["S105"]
 "app/services/notifications.py" = ["S105"]
 "migrations/**" = ["E501"]
+# Long French prose in the demonstration catalogue.
+"app/demo_content.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.13"

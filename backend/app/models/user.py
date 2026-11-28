@@ -5,11 +5,11 @@ from __future__ import annotations
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import ARRAY, Boolean, DateTime, Enum, String, text
-from sqlalchemy.dialects.postgresql import CITEXT
+from sqlalchemy import Boolean, DateTime, String, text
+from sqlalchemy.dialects.postgresql import ARRAY, CITEXT
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
+from app.models.base import Base, TimestampMixin, UUIDPrimaryKeyMixin, enum_column
 
 
 class UserRole(StrEnum):
@@ -28,24 +28,6 @@ class LearnerLevel(StrEnum):
     ADVANCED = "advanced"
 
 
-def _enum_column(enum_type: type[StrEnum], name: str) -> Enum:
-    """Store an enum as VARCHAR plus a CHECK constraint.
-
-    A PostgreSQL native ENUM would need a migration with ``ALTER TYPE`` for
-    every new value. A CHECK constraint gives the same guarantee and is
-    simpler to evolve.
-    """
-    return Enum(
-        enum_type,
-        name=name,
-        native_enum=False,
-        create_constraint=True,
-        length=20,
-        values_callable=lambda members: [member.value for member in members],
-        validate_strings=True,
-    )
-
-
 class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "users"
 
@@ -54,7 +36,7 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     display_name: Mapped[str] = mapped_column(String(100), nullable=False)
     role: Mapped[UserRole] = mapped_column(
-        _enum_column(UserRole, "user_role"),
+        enum_column(UserRole, "user_role"),
         default=UserRole.LEARNER,
         server_default=UserRole.LEARNER.value,
         nullable=False,
@@ -65,7 +47,7 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     # Learner profile (feeds the recommenders).
     level: Mapped[LearnerLevel | None] = mapped_column(
-        _enum_column(LearnerLevel, "learner_level"), nullable=True
+        enum_column(LearnerLevel, "learner_level"), nullable=True
     )
     interests: Mapped[list[str]] = mapped_column(
         ARRAY(String(50)), default=list, server_default=text("'{}'"), nullable=False

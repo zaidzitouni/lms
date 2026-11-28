@@ -35,6 +35,7 @@ make storage-check       # guided end-to-end MinIO test
 make install             # Python dependencies (uv sync)
 make migrate             # create/upgrade the database schema
 make admin               # create the first administrator (ADMIN_EMAIL)
+make seed                # optional: French demonstration catalogue
 make api                 # API on http://localhost:8000/api/docs
 ```
 
@@ -52,7 +53,7 @@ make api                 # API on http://localhost:8000/api/docs
 | 0 | Environment, infrastructure, MinIO basics | done |
 | 1 | Backend foundations | done |
 | 2 | Accounts and security | done |
-| 3 | Learning domain (courses, modules, lessons, enrolment) | |
+| 3 | Learning domain (courses, modules, lessons, enrolment) | done |
 | 4 | MinIO integration (presigned upload/download) | |
 | 5 | React foundations | |
 | 6 | Learner interface | |

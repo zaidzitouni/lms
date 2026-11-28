@@ -4,6 +4,7 @@ Usage (from ``backend/``)::
 
     uv run python -m app.cli create-admin
     uv run python -m app.cli create-admin --email admin@exemple.fr --name "Équipe pédagogique"
+    uv run python -m app.cli seed-demo
 
 The e-mail and password default to ``ADMIN_EMAIL`` and ``ADMIN_PASSWORD``
 from ``.env``. When no password is configured, it is asked interactively,
@@ -19,18 +20,23 @@ from __future__ import annotations
 import argparse
 import asyncio
 import getpass
+import secrets
 import sys
 from collections.abc import Callable
 
 from pydantic import TypeAdapter, ValidationError
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings, get_settings
 from app.core.database import Database
 from app.core.errors import AppError
+from app.demo_content import COURSES
+from app.models.course import Course, CourseStatus, LessonKind
 from app.models.user import UserRole
+from app.schemas.course import CourseCreate, LessonCreate, ModuleCreate
 from app.schemas.user import NewPassword
-from app.services import users
+from app.services import studio, users
 
 
 async def create_admin(
@@ -89,15 +95,92 @@ async def _run_create_admin(settings: Settings, *, email: str, name: str) -> str
         await database.dispose()
 
 
+DEMO_INSTRUCTOR_EMAIL = "formatrice.demo@example.com"
+
+
+async def seed_demo(db: AsyncSession) -> list[str]:
+    """Create the demonstration instructor and catalogue. Idempotent.
+
+    Courses are built through the studio service, exactly as an instructor
+    would through the API, so the demo data obeys every business rule
+    (slugs, search document, publication checks).
+    """
+    report: list[str] = []
+    instructor = await users.get_by_email(db, DEMO_INSTRUCTOR_EMAIL)
+    if instructor is None:
+        instructor = await users.create_user(
+            db,
+            email=DEMO_INSTRUCTOR_EMAIL,
+            # Random and never shown: use "forgot password" to sign in as her.
+            password=secrets.token_urlsafe(24) + "9a",
+            display_name="Claire Dubois",
+            role=UserRole.INSTRUCTOR,
+        )
+        report.append(f"Instructor {DEMO_INSTRUCTOR_EMAIL} created.")
+
+    for demo in COURSES:
+        if await db.scalar(select(Course.id).where(Course.title == demo.title)) is not None:
+            report.append(f"Skipped (exists): {demo.title}")
+            continue
+        course = await studio.create_course(
+            db,
+            instructor,
+            CourseCreate(
+                title=demo.title,
+                summary=demo.summary,
+                description=demo.description,
+                topic=demo.topic,
+                level=demo.level,
+                tags=list(demo.tags),
+            ),
+        )
+        for demo_module in demo.modules:
+            tree = await studio.add_module(
+                db, instructor, course.id, ModuleCreate(title=demo_module.title)
+            )
+            module_id = tree.modules[-1].id
+            for demo_lesson in demo_module.lessons:
+                await studio.add_lesson(
+                    db,
+                    instructor,
+                    module_id,
+                    LessonCreate(
+                        title=demo_lesson.title,
+                        kind=LessonKind.TEXT,
+                        body=demo_lesson.body,
+                        estimated_minutes=demo_lesson.minutes,
+                    ),
+                )
+        if demo.publish:
+            await studio.change_status(db, instructor, course.id, CourseStatus.PUBLISHED)
+        report.append(f"Created ({'published' if demo.publish else 'draft'}): {demo.title}")
+    return report
+
+
+async def _run_seed(settings: Settings) -> list[str]:
+    database = Database(settings)
+    try:
+        async with database.session_factory() as db:
+            return await seed_demo(db)
+    finally:
+        await database.dispose()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     commands = parser.add_subparsers(dest="command", required=True)
     admin = commands.add_parser("create-admin", help="create or promote an administrator")
     admin.add_argument("--email", help="defaults to ADMIN_EMAIL")
     admin.add_argument("--name", help="display name, defaults to ADMIN_DISPLAY_NAME")
+    commands.add_parser("seed-demo", help="create the French demonstration catalogue")
     args = parser.parse_args(argv)
 
     settings = get_settings()
+    if args.command == "seed-demo":
+        for line in asyncio.run(_run_seed(settings)):
+            print(line)
+        return 0
+
     email = (args.email or settings.admin_email or "").strip().lower()
     if not email:
         parser.error("no e-mail: pass --email or set ADMIN_EMAIL in .env")

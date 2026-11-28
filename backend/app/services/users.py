@@ -22,6 +22,7 @@ from app.models.user import User, UserRole
 from app.schemas.auth import password_contains_email
 from app.schemas.user import AdminUserUpdate, ProfileUpdate
 from app.services import sessions
+from app.services.text import like_pattern
 
 
 async def get_by_email(db: AsyncSession, email: str) -> User | None:
@@ -118,12 +119,12 @@ async def list_users(
     """Return one page of users and the total number of matches."""
     conditions = []
     if search:
-        pattern = f"%{search.strip()}%"
-        # unaccent(): "helene" matches "Hélène" (extension enabled in 0001).
+        pattern = like_pattern(search)
+        # lms_unaccent(): "helene" matches "Hélène" (see migrations 0001 and 0003).
         conditions.append(
             or_(
-                User.email.ilike(pattern),
-                func.unaccent(User.display_name).ilike(func.unaccent(pattern)),
+                User.email.ilike(pattern, escape="\\"),
+                func.lms_unaccent(User.display_name).ilike(func.lms_unaccent(pattern), escape="\\"),
             )
         )
     if role is not None:

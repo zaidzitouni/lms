@@ -124,6 +124,25 @@ async def get_current_user(auth: CurrentAuth) -> User:
 CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
+async def get_optional_user(
+    db: DbSession,
+    settings: SettingsDep,
+    token: Annotated[str | None, Security(session_cookie)],
+) -> User | None:
+    """The logged-in user if any, else ``None`` (for public pages).
+
+    An invalid or expired cookie simply means "anonymous" here; it never
+    turns a public page into a 401.
+    """
+    if not token:
+        return None
+    resolved = await sessions.resolve(db, token, settings)
+    return resolved.user if resolved else None
+
+
+OptionalUser = Annotated[User | None, Depends(get_optional_user)]
+
+
 def require_roles(*roles: UserRole) -> Callable[[User], Awaitable[User]]:
     """Dependency factory: the current user must have one of ``roles``.
 

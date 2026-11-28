@@ -1,0 +1,509 @@
+\documentclass[11pt,a4paper]{article}
+
+% ------------------------------------------------------------------
+%  Encoding, fonts, layout
+% ------------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm,headheight=14pt]{geometry}
+\usepackage{microtype}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,calc,backgrounds}
+\usepackage{hyperref}
+
+\setlength{\emergencystretch}{3em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\linespread{1.06}
+\setlist{itemsep=0.2em,topsep=0.3em}
+\renewcommand{\arraystretch}{1.25}
+
+% ------------------------------------------------------------------
+%  Colours
+% ------------------------------------------------------------------
+\definecolor{accent}{HTML}{0B6E69}
+\definecolor{codebg}{HTML}{F6F8FA}
+\definecolor{codeframe}{HTML}{D0D7DE}
+\definecolor{kw}{HTML}{8250DF}
+\definecolor{str}{HTML}{0A3069}
+\definecolor{cmt}{HTML}{6E7781}
+\definecolor{num}{HTML}{0550AE}
+\definecolor{notebg}{HTML}{EAF5F4}
+\definecolor{warnbg}{HTML}{FFF4E5}
+\definecolor{warnframe}{HTML}{D9822B}
+
+\hypersetup{colorlinks=true,linkcolor=accent,urlcolor=accent,citecolor=accent}
+
+% ------------------------------------------------------------------
+%  Headings, header/footer
+% ------------------------------------------------------------------
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.7em}
+\titlespacing*{\subsection}{0pt}{1.2em}{0.5em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyfoot[C]{\thepage}
+
+% ------------------------------------------------------------------
+%  Code listings
+% ------------------------------------------------------------------
+\lstdefinelanguage{JSON}{
+  morestring=[b]"
+}
+\lstdefinelanguage{Dockerfile}{
+  morekeywords={FROM,AS,RUN,COPY,WORKDIR,ENV,CMD,USER,EXPOSE,ARG,ENTRYPOINT},
+  sensitive=true, morecomment=[l]{\#}, morestring=[b]"
+}
+\lstdefinelanguage{nginx}{
+  morekeywords={server,listen,server_name,location,proxy_pass,proxy_set_header,
+    return,alias,root,ssl_certificate,ssl_certificate_key,client_max_body_size,
+    add_header,include,expires,proxy_read_timeout},
+  sensitive=true, morecomment=[l]{\#}, morestring=[b]"
+}
+\lstdefinelanguage{ini}{
+  morecomment=[l]{\#}, morecomment=[l]{;}, morestring=[b]",
+  moredelim=[s][\color{kw}\bfseries]{[}{]}
+}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{kw}\bfseries,
+  stringstyle=\color{str},
+  commentstyle=\color{cmt}\itshape,
+  numberstyle=\tiny\color{cmt},
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{codeframe}, framerule=0.4pt,
+  framesep=4pt, xleftmargin=6pt, xrightmargin=6pt,
+  aboveskip=0.8em, belowskip=0.6em,
+  columns=fullflexible, keepspaces=true,
+  breaklines=true, breakatwhitespace=true,
+  postbreak=\mbox{\textcolor{cmt}{$\hookrightarrow$}\space},
+  showstringspaces=false, tabsize=4, upquote=true,
+  captionpos=b,
+  % UTF-8 French characters inside listings (listings is byte-oriented)
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {ë}{{\"e}}1 {à}{{\`a}}1
+           {â}{{\^a}}1 {ç}{{\c{c}}}1 {î}{{\^i}}1 {ï}{{\"i}}1 {ô}{{\^o}}1
+           {ù}{{\`u}}1 {û}{{\^u}}1 {É}{{\'E}}1 {À}{{\`A}}1 {’}{{'}}1
+           {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1 {…}{{...}}1
+           {—}{{--}}1 {→}{{$\rightarrow$}}1
+}
+\lstdefinestyle{py}{language=Python,
+  morekeywords={async,await,self,None,True,False,yield,with,as},
+  emph={FastAPI,APIRouter,Depends,HTTPException,Annotated,BaseModel,Field,
+    Query,Request,UploadFile,BackgroundTasks,status},
+  emphstyle=\color{num}}
+\lstdefinestyle{sh}{language=bash,morekeywords={uv,pip,fastapi,sudo,git,docker,gcloud,alembic,pytest}}
+\lstdefinestyle{html}{language=HTML,morekeywords={block,endblock,extends,for,endfor,if,else,endif,url_for}}
+
+% ------------------------------------------------------------------
+%  Call-out boxes
+% ------------------------------------------------------------------
+\newtcolorbox{keyidea}[1][Key idea]{enhanced,breakable,colback=notebg,
+  colframe=accent,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  fonttitle=\bfseries\small,title={#1}}
+\newtcolorbox{pitfall}[1][Pitfall]{enhanced,breakable,colback=warnbg,
+  colframe=warnframe,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  fonttitle=\bfseries\small,title={#1}}
+
+% inline code: allow line breaks after underscores in long identifiers
+\newcommand{\codeunderscore}{\textunderscore\allowbreak}
+\newcommand{\code}[1]{\texorpdfstring{{\let\_\codeunderscore\texttt{#1}}}{#1}}
+\newcommand{\file}[1]{\texorpdfstring{{\let\_\codeunderscore\texttt{\color{accent}#1}}}{#1}}
+
+% ------------------------------------------------------------------
+%  TikZ styles shared by all report parts
+% ------------------------------------------------------------------
+\tikzset{
+  box/.style={draw=accent, fill=notebg, rounded corners=2pt, thick,
+    minimum height=9mm, minimum width=26mm, align=center, font=\small},
+  store/.style={draw=accent, fill=white, thick, cylinder, shape border rotate=90,
+    aspect=0.25, minimum height=12mm, minimum width=20mm, align=center, font=\small},
+  ext/.style={draw=cmt, dashed, rounded corners=2pt, minimum height=9mm,
+    minimum width=26mm, align=center, font=\small},
+  flow/.style={-{Stealth[length=2.2mm]}, thick, draw=black!70},
+  lbl/.style={font=\scriptsize, fill=white, inner sep=1pt},
+  group/.style={draw=codeframe, rounded corners=4pt, inner sep=3mm},
+}
+\newcommand{\reportpart}[2]{%
+  \fancyhead[L]{\small LMS \& Recommender Systems --- Technical Report}%
+  \fancyhead[R]{\small Part #1 of 9}%
+  \title{\color{accent}\bfseries LMS with Recommender Systems\\[0.3em]
+    \Large Technical Report --- Part #1: #2}%
+  \author{Project Technical Report}%
+}
+\reportpart{4}{Learning Domain and Media Storage}
+\date{Version 0.1 --- Step 3 (learning domain)}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\begin{abstract}
+\noindent This part documents what the LMS teaches and how learners move through it. Step~3 introduces courses made of ordered modules and lessons, a publication workflow with draft, published and archived states, ownership rules for instructors and administrators, enrolment and lesson progress, and a public catalogue with accent-insensitive French full-text search. Its chapters cover the data model, the visibility rules, the search design, the query strategy, the authoring service, the demonstration catalogue, the API surface and the test evidence. Step~4 will extend this part with media storage in MinIO: presigned uploads and downloads, verification of uploaded files and restricted credentials. The conventions this part relies on are described in Part~2 (data layer, errors, tests) and Part~3 (sessions, CSRF, roles).
+\end{abstract}
+
+\setcounter{tocdepth}{2}
+\tableofcontents
+\newpage
+
+% ==================================================================
+\section{Scope of Step 3}
+% ==================================================================
+
+The original project modelled learning content as a flat list of \emph{resources}, each attached to an optional course. A course had only a title, a description and an \code{archived} flag. There was no notion of a course's internal structure, of a learner joining a course, of unfinished content, or of an author other than the administrator. Search was a substring match on the resource title.
+
+Step~3 replaces this with the structure that a learning platform needs:
+
+\begin{itemize}
+  \item \textbf{Courses} with a slug for readable URLs, a summary, a topic, a level and tags. A course is made of ordered \textbf{modules}, and each module of ordered \textbf{lessons}.
+  \item \textbf{Lessons} of three kinds: video, document (PDF) and text. Text lessons store Markdown in the database. Video and document lessons receive their files in step~4.
+  \item A \textbf{status workflow}: courses are written as drafts, published, and later archived rather than deleted.
+  \item \textbf{Ownership}: instructors author their own courses, and administrators may edit any course.
+  \item \textbf{Enrolment} and \textbf{lesson progress}, with a completion milestone per course.
+  \item A \textbf{public catalogue} with filters, sorting, pagination and French full-text search that ignores accents and case.
+\end{itemize}
+
+\subsection{New and changed modules}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Module} & \textbf{Responsibility} \\
+\midrule
+\file{models/course.py} & Course, CourseModule, Lesson, Enrollment, LessonProgress \\
+\file{migrations/.../0003\_learning\_domain.py} & Tables, constraints, \code{lms\_unaccent} wrapper, generated search column, GIN index \\
+\file{schemas/course.py} & Request and response models, field rules for titles, tags, slugs, durations \\
+\file{services/text.py} & \code{slugify} and \code{like\_pattern} (escaping of \code{LIKE} wildcards) \\
+\file{services/catalog.py} & Read side: visibility, catalogue query, course tree, progress figures \\
+\file{services/learning.py} & Enrolment, lesson access, completion \\
+\file{services/studio.py} & Write side: authoring, status changes, ordering, search document \\
+\file{api/routes/courses.py}, \file{lessons.py}, \file{studio.py} & HTTP layer, thin wrappers around the services \\
+\file{demo\_content.py}, \file{cli.py} & French demonstration catalogue and the \code{seed-demo} command \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The split between \file{catalog.py} (reading) and \file{studio.py} (writing) follows the two audiences of the domain. Learners and visitors read published content through queries tuned for lists. Authors change one course at a time through operations that enforce business rules. Both share the visibility predicates and the course-tree loader of \file{catalog.py}, so the rules exist in exactly one place.
+
+% ==================================================================
+\section{Data Model}
+% ==================================================================
+
+\begin{center}
+\begin{tikzpicture}[
+  ent/.style={draw=accent, fill=notebg, thick, rounded corners=2pt, align=left,
+    font=\scriptsize, inner sep=4pt, text width=37mm, anchor=north}]
+\node[ent] (user)   at (0,0)     {\textbf{users}\\id, email, role\\display\_name, level};
+\node[ent] (course) at (5.4,0)   {\textbf{courses}\\id, slug (unique), title\\summary, description\\topic, level, tags[]\\status, owner\_id\\published\_at\\search\_vector (generated)};
+\node[ent] (module) at (10.8,0)  {\textbf{course\_modules}\\id, course\_id\\title, description\\position};
+\node[ent] (prog)   at (0,-3.9)  {\textbf{lesson\_progress}\\PK (user\_id, lesson\_id)\\completed\_at, updated\_at};
+\node[ent] (enrol)  at (5.4,-3.9){\textbf{enrollments}\\id, user\_id, course\_id\\enrolled\_at, completed\_at\\unique (user\_id, course\_id)};
+\node[ent] (lesson) at (10.8,-3.9){\textbf{lessons}\\id, module\_id, title\\kind, position, body\\duration\_seconds\\estimated\_minutes};
+\draw[flow] (course.west |- user.east) -- node[lbl,above]{owner\_id} (user.east);
+\draw[flow] (module.west) -- node[lbl,above]{course\_id} (module.west -| course.east);
+\draw[flow] (lesson.north) -- node[lbl,right]{module\_id} (module.south);
+\draw[flow] (enrol.north) -- node[lbl,right]{course\_id} (course.south);
+\draw[flow] (enrol.north west) -- node[lbl,sloped,above]{user\_id} (user.south east);
+\draw[flow] (prog.north) -- node[lbl,right]{user\_id} (user.south);
+\draw[flow] (prog.south) -- (prog.south |- 0,-6.75) -| node[lbl,pos=0.25,below]{lesson\_id} (lesson.south);
+\end{tikzpicture}
+\end{center}
+
+\subsection{Design decisions}
+
+\paragraph{Explicit positions.} Modules and lessons carry an integer \code{position}. The services keep positions contiguous ($1..n$): every insertion appends, every deletion renumbers, and every reordering rewrites the whole sequence. A relationship declared with \code{order\_by=position} then always returns children in teaching order, so neither the API nor the front end ever sorts.
+
+\paragraph{Two durations.} A video lesson has an exact \code{duration\_seconds}, measured from the file in step~4. Text and document lessons have an author's \code{estimated\_minutes}. A course's total time adds the estimated minutes to the video seconds rounded \emph{up} to whole minutes, so a two-minute video never displays as zero. Check constraints reject negative values in the database itself.
+
+\paragraph{Enumerations as checked strings.} Statuses, kinds and levels are stored as \code{VARCHAR} columns with a \code{CHECK} constraint generated from the Python enumeration (\code{enum\_column} in \file{models/base.py}), not as PostgreSQL \code{ENUM} types. Adding a value to a native enumeration needs \code{ALTER TYPE}, which cannot run inside every transaction and complicates downgrades. Replacing a check constraint is an ordinary migration.
+
+\paragraph{Tags as a text array.} Tags are a PostgreSQL \code{text[]} column rather than a separate table. Tags are short, few (at most ten, validated by the schema) and always read with their course. The array supports the containment operator \code{@>} used by the tag filter. The original stored tags as JSON, which PostgreSQL cannot compare or index as efficiently.
+
+\paragraph{Deletion semantics.} Modules and lessons cascade from their course. A course's owner is a \code{RESTRICT} foreign key: deleting a user who still owns courses fails loudly instead of silently removing teaching material. Enrolments and progress cascade from the user, which supports the account deletion of step~7.
+
+\paragraph{Progress keyed by lesson.} \code{lesson\_progress} has a composite primary key (\code{user\_id}, \code{lesson\_id}). A learner therefore has at most one row per lesson, and the upsert described in Section~\ref{sec:enrol} is a single statement. Un-ticking a lesson clears \code{completed\_at} but keeps the row, preserving \code{updated\_at} for analytics.
+
+\begin{keyidea}[Relationships that refuse to load lazily]
+Every relationship is declared with \code{lazy="raise"}. In an async application, an implicit lazy load would issue SQL in the middle of attribute access, where no \code{await} is possible, and fail with an obscure greenlet error. With \code{raise}, forgetting to load a relationship fails immediately with a clear message naming the attribute, during tests rather than in production. Every query states what it needs through \code{selectinload}.
+\end{keyidea}
+
+% ==================================================================
+\section{Life Cycle and Visibility}
+% ==================================================================
+
+\begin{center}
+\begin{tikzpicture}[node distance=12mm and 30mm,
+  st/.style={draw=accent, fill=notebg, thick, rounded corners=8pt, minimum width=24mm,
+    minimum height=9mm, font=\small}]
+\node[st] (draft) {draft};
+\node[st, right=of draft] (pub) {published};
+\node[st, right=of pub] (arch) {archived};
+\draw[flow] (draft) to[bend left=18] node[lbl,above]{publish (content checked)} (pub);
+\draw[flow] (pub) to[bend left=18] node[lbl,below]{unpublish (no learners)} (draft);
+\draw[flow] (pub) to[bend left=18] node[lbl,above]{archive} (arch);
+\draw[flow] (arch) to[bend left=18] node[lbl,below]{republish} (pub);
+\end{tikzpicture}
+\end{center}
+
+The transitions are a table in \file{services/studio.py}; any other change, such as archived to draft, is refused with the code \code{invalid\_transition}. Requesting the current status again succeeds without effect, so a client can retry safely.
+
+\begin{itemize}
+  \item \textbf{Publishing} requires at least one lesson and refuses text lessons whose body is blank. The error names the offending lesson in French. The first publication records \code{published\_at}; later republications keep the original date.
+  \item \textbf{Unpublishing} returns a course to draft for substantial rework. It is refused once a learner has enrolled (\code{has\_learners}), because the course would vanish from that learner's dashboard.
+  \item \textbf{Archiving} closes a course to new learners while enrolled learners keep their access and their history.
+\end{itemize}
+
+\subsection{Who sees what}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lXXX@{}}
+\toprule
+\textbf{Status} & \textbf{Visitors and learners} & \textbf{Enrolled learners} & \textbf{Owner, administrators} \\
+\midrule
+draft & Not visible (404) & --- & Course page, studio, lesson preview \\
+published & Catalogue and course page; lessons after enrolment & Everything & Everything \\
+archived & Not visible (404); enrolment refused (409) & Course page and lessons & Everything \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{keyidea}[404 rather than 403 for hidden content]
+A request for a draft course answers ``Cours introuvable'' (404), exactly as for an identifier that never existed. Answering 403 would confirm that the course exists and let anyone probe for unpublished titles. The 403 response is reserved for content the user can already see but may not use yet: the lessons of a published course before enrolment (\code{not\_enrolled}), or another author's course in the studio (\code{not\_course\_owner}).
+\end{keyidea}
+
+\subsection{Protecting history}
+
+Once a course has been published, its modules and lessons can still be renamed, edited, reordered and extended, but no longer deleted, and the course itself cannot be deleted either (\code{structure\_locked}). Learners' progress refers to these lessons, and from step~7 so will their interaction events, which train the recommenders. Deleting a lesson would cascade through that history and quietly change past results. Archiving is the supported way to retire content. The studio response exposes \code{structure\_deletable} so that the editor can hide delete buttons rather than wait for a refusal. For the same reason, a text lesson of a published course cannot be emptied, and a lesson's kind is fixed at creation.
+
+% ==================================================================
+\section{French Full-Text Search}
+\label{sec:search}
+% ==================================================================
+
+Learners type queries such as \emph{systemes de recommandations}, without accents and in the plural, and expect to find ``Introduction aux systèmes de recommandation''. A substring match, as in the original, handles neither the missing accents nor the different word forms, and its unescaped pattern turns a query containing \code{\%} into ``match everything''.
+
+PostgreSQL's full-text search handles both problems. A \emph{text search configuration} for French splits text into words, removes stop words (\emph{de}, \emph{aux}, \emph{la}) and reduces each word to a stem with the Snowball stemmer, so \emph{recommandations} and \emph{recommandation} both become \code{recommand}. The \code{unaccent} extension removes diacritics before stemming.
+
+\subsection{The immutability obstacle}
+
+The search vector should be computed once, when a course changes, and stored in an indexed column, not recomputed for every row of every query. PostgreSQL computes such a \emph{generated column} only from \code{IMMUTABLE} functions, which always return the same result for the same input. The built-in \code{unaccent(text)} is declared merely \code{STABLE}, because its dictionary is looked up through the \code{search\_path} at run time. The migration therefore defines a small wrapper that names the dictionary explicitly and can safely be declared immutable:
+
+\begin{lstlisting}[language=SQL]
+CREATE OR REPLACE FUNCTION lms_unaccent(text) RETURNS text
+LANGUAGE sql IMMUTABLE PARALLEL SAFE STRICT AS
+$$ SELECT public.unaccent('public.unaccent'::regdictionary, $1) $$;
+\end{lstlisting}
+
+The model then declares the generated column and its GIN index:
+
+\begin{lstlisting}[style=py]
+search_vector: Mapped[str] = mapped_column(
+    TSVECTOR,
+    Computed("to_tsvector('french'::regconfig, lms_unaccent(search_document))",
+             persisted=True),
+    deferred=True,   # never loaded with the course: only used in WHERE clauses
+)
+__table_args__ = (Index("ix_courses_search_vector", "search_vector",
+                        postgresql_using="gin"),)
+\end{lstlisting}
+
+\code{search\_document} is ordinary text assembled by the studio service from the title, summary, topic, tags, module titles and lesson titles. Every authoring operation rebuilds it in the same transaction, and PostgreSQL recomputes the vector. Indexing module and lesson titles lets a search for \emph{validation croisée} find the machine-learning course even though the phrase appears only in a lesson title.
+
+\subsection{The query}
+
+\begin{lstlisting}[style=py]
+query = func.websearch_to_tsquery("french", func.lms_unaccent(q))
+condition = or_(
+    Course.search_vector.op("@@")(query),
+    func.lms_unaccent(Course.title).ilike(
+        func.lms_unaccent(like_pattern(q)), escape="\\"),
+)
+rank = func.ts_rank(Course.search_vector, query)
+\end{lstlisting}
+
+\begin{itemize}
+  \item \code{websearch\_to\_tsquery} accepts what people type into search boxes: several words (all required), \code{"exact phrase"} in quotes, and \code{-word} to exclude. Unlike \code{to\_tsquery}, it never raises a syntax error on stray punctuation.
+  \item Full-text search matches whole words, so the prefix \emph{pyth} matches nothing. The \code{ILIKE} branch on the unaccented title covers such partial words. \code{like\_pattern} escapes \code{\textbackslash}, \code{\%} and \code{\_} before adding the surrounding wildcards, so user input is always literal.
+  \item Results are ordered by \code{ts\_rank} when a query is present, otherwise by publication date. Sorting by title uses the unaccented, lower-cased title, so \emph{Économie} sorts among the E's rather than after Z.
+\end{itemize}
+
+\begin{pitfall}[Indexes and functions must match]
+The GIN index serves only expressions that use the same configuration as the generated column. Comparing \code{search\_vector} with \code{to\_tsquery('simple', ...)} would still return rows but would stem differently and find less. Both sides go through \code{'french'} and \code{lms\_unaccent}; the tests pin this behaviour with accented, plural, upper-case and partial queries.
+\end{pitfall}
+
+% ==================================================================
+\section{Reading the Catalogue Efficiently}
+% ==================================================================
+
+A catalogue card shows a course with its author, number of modules and lessons, total duration and, for a logged-in visitor, whether they are enrolled. Computed naively, a page of twelve cards costs dozens of queries: one per course for the author, one for its modules, one for its lessons. This is the classic ``N+1'' problem.
+
+\file{services/catalog.py} builds the page with a fixed number of statements, whatever its size:
+
+\begin{enumerate}
+  \item a \code{COUNT} with the same filters, for the pagination total;
+  \item one \code{SELECT} that joins two aggregate subqueries (modules per course; lessons, video seconds and estimated minutes per course) and adds an \code{EXISTS} column for the viewer's enrolment;
+  \item one \code{selectinload} query fetching the authors of all courses on the page at once.
+\end{enumerate}
+
+The course page needs the complete structure instead. \code{load\_course\_tree} fetches the course, its owner, its modules and all their lessons in three statements. The read services and the studio share it. It is executed with \code{populate\_existing}, so a tree reloaded after an insertion, deletion or reordering in the same request reflects the database rather than collections loaded earlier in the session.
+
+\begin{keyidea}[Navigating a tree from the top]
+A lesson is always reached through its course tree: the service first asks the database which course contains the lesson (one scalar query), loads that tree, then finds the module and the lesson inside it. Code never follows the \code{lesson.module} back-reference, which would require yet another loading strategy and is exactly the kind of hidden state that \code{lazy="raise"} exists to expose. The tree is needed anyway, for the previous and next lesson links.
+\end{keyidea}
+
+Visitors need no account to browse. The \code{OptionalUser} dependency returns the logged-in user or \code{None}. An expired or forged session cookie simply means ``anonymous'' on these routes and never turns a public page into a 401. The \code{enrolled} field of a card is \code{null} for visitors, letting the front end distinguish ``not enrolled'' from ``unknown''.
+
+% ==================================================================
+\section{Enrolment and Progress}
+\label{sec:enrol}
+% ==================================================================
+
+\subsection{Idempotent enrolment}
+
+Enrolment is \code{PUT /api/courses/\{id\}/enrollment}, not \code{POST}. PUT means ``make it so'': sending it twice, after a double click or a network retry, leaves exactly one enrolment and returns the same \code{enrolled\_at}. In the database, \code{INSERT ... ON CONFLICT (user\_id, course\_id) DO NOTHING} guarantees this even when two requests race, which a ``check, then insert'' sequence cannot. \code{DELETE} on the same URL leaves the course, is equally idempotent, and keeps lesson progress so that re-enrolling restores it.
+
+\subsection{Lesson access}
+
+\code{GET /api/lessons/\{id\}} returns the lesson body together with its course and module, the identifiers of the previous and next lessons across module boundaries, and the viewer's completion state. Owners and administrators may preview any lesson of their courses, including drafts, without enrolling. In that case \code{completed} is \code{null}, and recording progress is refused, since an author's clicks would pollute learner statistics.
+
+\subsection{Completion}
+
+\code{PUT /api/lessons/\{id\}/progress} with \code{\{"completed": true\}} upserts the progress row and returns the course progress: completed lessons, total lessons and a percentage rounded \emph{down}, so 99.6\,\% displays as 99\,\% and 100\,\% means that every lesson is done. When the last lesson is completed for the first time, the enrolment receives \code{completed\_at}. This is a \emph{milestone}: un-ticking a lesson later lowers the percentage but does not erase the fact that the course was once completed. Step~7 replaces the manual tick for videos with completion derived from watch events.
+
+% ==================================================================
+\section{The Studio: Authoring Rules}
+% ==================================================================
+
+Every studio route requires the instructor or administrator role, enforced once at router level. The service additionally checks ownership on each course it touches. Instructors list and edit only their own courses; administrators see and edit all of them.
+
+\paragraph{Slugs.} A slug is generated from the title on creation by \code{slugify}: ligatures expanded (\emph{œ} to \emph{oe}), accents removed through Unicode decomposition, everything else reduced to hyphen-separated lower-case words. ``Économie \& société'' becomes \code{economie-societe}, and a second course with the same title receives \code{economie-societe-2}. An author may later choose another slug; an existing one is refused with \code{slug\_taken} (409).
+
+\paragraph{Ordering contract.} Reordering endpoints receive the complete list of child identifiers in the desired order. The service accepts it only if it contains every child exactly once, otherwise it answers \code{reorder\_mismatch} (422). This makes the operation unambiguous: a client working from a stale view, which may miss a lesson added in another tab, is refused instead of producing duplicate or missing positions.
+
+\paragraph{Whole-tree responses.} Every studio mutation returns the complete updated course, including enrolment count and \code{structure\_deletable}. The editor of step~8 can redraw itself from a single response, and positions renumbered on the server can never drift from what the screen shows.
+
+\begin{lstlisting}[style=py]
+async def change_status(db, user, course_id, new_status) -> StudioCourse:
+    course = await _editable_course(db, user, course_id)      # 404 / 403
+    if new_status is course.status:
+        return await get_course(db, user, course.id)          # idempotent
+    if new_status not in TRANSITIONS[course.status]:
+        raise ConflictError(messages.INVALID_STATUS_TRANSITION,
+                            code="invalid_transition")
+    if new_status is CourseStatus.PUBLISHED:
+        _ensure_publishable(course)                           # lessons, bodies
+        course.published_at = course.published_at or utcnow()
+    elif new_status is CourseStatus.DRAFT and await _enrollment_count(db, course.id):
+        raise ConflictError(messages.UNPUBLISH_WITH_LEARNERS, code="has_learners")
+    course.status = new_status
+    await db.commit()
+    return await get_course(db, user, course.id)
+\end{lstlisting}
+
+% ==================================================================
+\section{Demonstration Catalogue}
+% ==================================================================
+
+\code{make seed} runs \code{python -m app.cli seed-demo}, which creates an instructor, Claire Dubois, and seven French courses across programming, data science, artificial intelligence, mathematics, web development and project management, at all three levels. Six are published and one remains a draft, to demonstrate the visibility rules.
+
+The command goes through the studio service exactly as an instructor would through the API, so the demonstration data obeys every business rule: generated slugs, search documents and publication checks. It is idempotent: a second run skips courses that already exist. The instructor's password is random and never displayed; the password-reset flow of Part~3 is the way to sign in as her.
+
+The content is chosen with the recommenders in mind. Several courses share tags (\emph{python}, \emph{données}, \emph{apprentissage automatique}) and topics while differing in level. Content-based methods (Part~7) then have meaningful similarities to find, and the evaluation of Part~8 has contrasts to measure. Step~11 adds a synthetic generator for learners and their interactions on top of this catalogue.
+
+% ==================================================================
+\section{API Surface after Step 3}
+% ==================================================================
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}llX@{}}
+\toprule
+\textbf{Method} & \textbf{Path} & \textbf{Purpose} \\
+\midrule
+GET & \code{/api/courses} & Catalogue: \code{q}, \code{topic}, \code{level}, \code{tag}, \code{sort}, \code{offset}, \code{limit} (public) \\
+GET & \code{/api/courses/topics} & Topics of published courses (public) \\
+GET & \code{/api/courses/slug/\{slug\}} & Course page by slug (public, visibility rules) \\
+GET & \code{/api/courses/\{id\}} & Course page by identifier \\
+PUT, DELETE & \code{/api/courses/\{id\}/enrollment} & Enrol, leave (idempotent) \\
+GET & \code{/api/me/courses} & My courses with progress \\
+GET & \code{/api/lessons/\{id\}} & Lesson content and navigation \\
+PUT & \code{/api/lessons/\{id\}/progress} & Mark completed or not \\
+\midrule
+GET, POST & \code{/api/studio/courses} & List own courses (all for admins), create a draft \\
+GET, PATCH, DELETE & \code{/api/studio/courses/\{id\}} & Read, edit, delete a never-published course \\
+PUT & \code{/api/studio/courses/\{id\}/status} & Publish, archive, unpublish \\
+POST & \code{/api/studio/courses/\{id\}/modules} & Add a module \\
+PUT & \code{/api/studio/courses/\{id\}/modules/order} & Reorder modules \\
+PATCH, DELETE & \code{/api/studio/modules/\{id\}} & Edit, delete a module \\
+POST & \code{/api/studio/modules/\{id\}/lessons} & Add a lesson \\
+PUT & \code{/api/studio/modules/\{id\}/lessons/order} & Reorder lessons \\
+PATCH, DELETE & \code{/api/studio/lessons/\{id\}} & Edit, delete a lesson \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Fixed paths such as \code{/topics} and \code{/slug/\{slug\}} are declared before \code{/\{course\_id\}}. FastAPI tries routes in declaration order, and \code{/topics} would otherwise be captured by the parameterised route and rejected as an invalid UUID. Every mutating route is still protected by the CSRF dependency of Part~3, so an anonymous \code{PUT} on an enrolment answers \code{csrf\_failed} before authentication is even considered.
+
+% ==================================================================
+\section{Verification of Step 3}
+% ==================================================================
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lcX@{}}
+\toprule
+\textbf{Test module} & \textbf{Tests} & \textbf{What it establishes} \\
+\midrule
+\file{test\_catalogue.py} & 12 & Only published courses listed; drafts and archived courses answer 404 to outsiders; archived courses stay open to enrolled learners and refuse new ones; search by stem, without accents, in capitals, by prefix, with exclusion; \code{\%} treated literally; topic, level and tag filters; sorting and pagination \\
+\file{test\_learning.py} & 6 & Idempotent enrolment and departure; 401 for visitors; 403 before enrolment; previous and next links; author preview without progress; percentage, double ticks, completion milestone kept after un-ticking; French validation message \\
+\file{test\_studio.py} & 11 & Learners refused; unique slugs with suffixes; slug conflict; ownership and administrator override; publication checks; every status transition; structure lock after publication; renumbering; reorder contract; fixed lesson kind; studio counts \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The suite now has 91 tests and runs in about thirty seconds against a real PostgreSQL database, so the French stemming, the \code{unaccent} wrapper, the generated column and the \code{ON CONFLICT} statements are exercised by the database that runs them in production. \code{alembic check} confirms that the models and the migrations agree.
+
+The seeded catalogue was also queried on a running server: \emph{recommandations} returns the recommender-systems course with its ninety minutes; \emph{donnees}, without its accent, returns the three courses mentioning data; the draft course answers ``Cours introuvable''; and a lesson requested without a session answers in French that the visitor must sign in.
+
+% ==================================================================
+\section{Compared with the Original}
+% ==================================================================
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+\textbf{Aspect} & \textbf{Original} & \textbf{Rebuilt} \\
+\midrule
+Structure & Flat resources, optional course link & Course $\rightarrow$ ordered modules $\rightarrow$ ordered lessons \\
+Life cycle & \code{archived} flag & Draft, published, archived; checked transitions; history protected \\
+Authoring & Administrator only & Instructors own their courses; administrators edit all \\
+Enrolment & None & Idempotent enrolment, departure, completion milestone \\
+Search & Unescaped \code{ILIKE} on resource titles & French stemming, accent-insensitive, ranked, indexed; escaped prefix fallback \\
+Identifiers & Strings chosen by the client & UUIDs and generated, readable slugs \\
+Tags & JSON & Text array with containment filter \\
+Queries & Per-item loading & Fixed number of statements per page; lazy loading forbidden \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The original attached topic, level and tags to each resource, which its recommenders ranked individually. In the rebuilt system these descriptors belong to the course, the unit a learner chooses in a catalogue, while interactions in step~7 are recorded per lesson and can be aggregated upward. Part~7 discusses this choice of recommendation granularity in detail.
+
+\end{document}

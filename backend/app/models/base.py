@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
+from enum import StrEnum
 
-from sqlalchemy import DateTime, MetaData, Uuid, func
+from sqlalchemy import DateTime, Enum, MetaData, Uuid, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 #: Deterministic names for indexes and constraints. Without a convention the
@@ -49,4 +50,22 @@ class TimestampMixin:
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
+def enum_column(enum_type: type[StrEnum], name: str) -> Enum:
+    """Store an enum as VARCHAR plus a CHECK constraint.
+
+    A PostgreSQL native ENUM would need a migration with ``ALTER TYPE`` for
+    every new value. A CHECK constraint gives the same guarantee and is
+    simpler to evolve.
+    """
+    return Enum(
+        enum_type,
+        name=name,
+        native_enum=False,
+        create_constraint=True,
+        length=20,
+        values_callable=lambda members: [member.value for member in members],
+        validate_strings=True,
     )
