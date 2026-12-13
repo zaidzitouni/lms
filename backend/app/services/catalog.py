@@ -28,6 +28,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core import messages
 from app.core.errors import NotFoundError
+from app.models.activity import CourseFavorite
 from app.models.course import (
     Course,
     CourseModule,
@@ -186,10 +187,15 @@ async def list_published(
     total = await db.scalar(select(func.count()).select_from(Course).where(*conditions)) or 0
 
     modules, lessons = _stats_subqueries()
-    enrolled_column = (
-        exists().where(Enrollment.course_id == Course.id, Enrollment.user_id == viewer.id)
+    viewer_columns = (
+        [
+            exists().where(Enrollment.course_id == Course.id, Enrollment.user_id == viewer.id),
+            exists().where(
+                CourseFavorite.course_id == Course.id, CourseFavorite.user_id == viewer.id
+            ),
+        ]
         if viewer is not None
-        else None
+        else []
     )
     columns: list[Any] = [
         Course,
@@ -199,7 +205,7 @@ async def list_published(
         func.coalesce(lessons.c.estimated_minutes, 0),
     ]
     statement = (
-        select(*columns, *([enrolled_column] if enrolled_column is not None else []))
+        select(*columns, *viewer_columns)
         .outerjoin(modules, modules.c.course_id == Course.id)
         .outerjoin(lessons, lessons.c.course_id == Course.id)
         .options(selectinload(Course.owner))
@@ -222,6 +228,7 @@ async def list_published(
             lesson_count=row[2],
             total_minutes=total_minutes(row[3], row[4]),
             enrolled=bool(row[5]) if viewer is not None else None,
+            favorite=bool(row[6]) if viewer is not None else None,
         )
         for row in rows
     ]
@@ -321,7 +328,9 @@ def lessons_in_order(course: Course) -> list[Lesson]:
     return [lesson for module in course.modules for lesson in module.lessons]
 
 
-def summary_from_tree(course: Course, *, enrolled: bool | None) -> CourseSummary:
+def summary_from_tree(
+    course: Course, *, enrolled: bool | None, favorite: bool | None = None
+) -> CourseSummary:
     """Build a :class:`CourseSummary` from a course loaded by :func:`load_course_tree`."""
     lessons = lessons_in_order(course)
     return CourseSummary(
@@ -333,6 +342,7 @@ def summary_from_tree(course: Course, *, enrolled: bool | None) -> CourseSummary
             sum(lesson.estimated_minutes or 0 for lesson in lessons),
         ),
         enrolled=enrolled,
+        favorite=favorite,
     )
 
 
@@ -369,8 +379,15 @@ async def course_detail(
             result.completed = lesson.id in completed
         return result
 
+    favorite = (
+        await db.get(CourseFavorite, (viewer.id, course.id)) is not None
+        if viewer is not None
+        else None
+    )
     summary = summary_from_tree(
-        course, enrolled=(enrollment is not None) if viewer is not None else None
+        course,
+        enrolled=(enrollment is not None) if viewer is not None else None,
+        favorite=favorite,
     )
     return CourseDetail(
         **summary.model_dump(),

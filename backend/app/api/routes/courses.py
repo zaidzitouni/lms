@@ -13,10 +13,12 @@ from fastapi import APIRouter, Query, status
 
 from app.api.deps import CurrentUser, DbSession, OptionalUser
 from app.api.responses import error_responses
+from app.models.activity import EventType
 from app.models.user import LearnerLevel
+from app.schemas.activity import FavoriteState
 from app.schemas.common import Limit, Offset, Page
 from app.schemas.course import CourseDetail, CourseSummary, EnrollmentResponse
-from app.services import catalog, learning
+from app.services import activity, catalog, events, learning
 
 router = APIRouter(prefix="/courses", tags=["catalogue"])
 
@@ -49,6 +51,16 @@ async def list_courses(
     items, total = await catalog.list_published(
         db, viewer=viewer, filters=filters, offset=offset, limit=limit
     )
+    if q and q.strip() and offset == 0:
+        # What people look for (and whether they find it) shows the gaps in
+        # the catalogue. Turning pages is not a new search.
+        events.record(
+            db,
+            EventType.CATALOGUE_SEARCHED,
+            user=viewer,
+            data={"q": q.strip()[:200], "results": total, "topic": topic, "level": level},
+        )
+        await db.commit()
     return Page[CourseSummary](items=items, total=total, offset=offset, limit=limit)
 
 
@@ -85,3 +97,21 @@ async def enroll(course_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Enro
 )
 async def unenroll(course_id: uuid.UUID, user: CurrentUser, db: DbSession) -> None:
     await learning.unenroll(db, user, course_id)
+
+
+@router.put(
+    "/{course_id}/favorite",
+    summary="Add to my favourites (idempotent)",
+    responses=error_responses(401, 403, 404),
+)
+async def add_favorite(course_id: uuid.UUID, user: CurrentUser, db: DbSession) -> FavoriteState:
+    return FavoriteState(favorite=await activity.set_favorite(db, user, course_id, favorite=True))
+
+
+@router.delete(
+    "/{course_id}/favorite",
+    summary="Remove from my favourites (idempotent)",
+    responses=error_responses(401, 403, 404),
+)
+async def remove_favorite(course_id: uuid.UUID, user: CurrentUser, db: DbSession) -> FavoriteState:
+    return FavoriteState(favorite=await activity.set_favorite(db, user, course_id, favorite=False))

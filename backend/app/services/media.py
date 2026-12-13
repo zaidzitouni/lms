@@ -31,12 +31,13 @@ from app.core.config import Settings
 from app.core.errors import ConflictError, InvalidInputError, NotFoundError
 from app.core.storage import Storage, delete_quietly
 from app.core.time import utcnow
+from app.models.activity import EventType
 from app.models.course import CourseStatus, LessonKind
 from app.models.media import MediaAsset, MediaStatus
 from app.models.user import User
 from app.schemas.course import StudioCourse
 from app.schemas.media import MediaLink, UploadRequest, UploadTicket
-from app.services import learning, studio
+from app.services import events, learning, studio
 from app.services.media_formats import InvalidMediaError, MediaFacts, inspect_mp4, inspect_pdf
 
 logger = logging.getLogger(__name__)
@@ -232,10 +233,17 @@ async def media_link(
 ) -> MediaLink:
     """A short-lived signed address, for exactly the users who may read the lesson."""
     _module, lesson, course = await learning.lesson_with_course(db, lesson_id)
-    await learning.check_lesson_access(db, user, course)
+    enrollment = await learning.check_lesson_access(db, user, course)
     asset = lesson.media
     if asset is None:
         raise NotFoundError(messages.LESSON_HAS_NO_MEDIA)
+    if enrollment is not None and lesson.kind is LessonKind.DOCUMENT:
+        # Videos report what was actually watched; for a PDF, opening it is
+        # the only signal there is.
+        events.record(
+            db, EventType.DOCUMENT_OPENED, user=user, course_id=course.id, lesson_id=lesson.id
+        )
+        await db.commit()
     lifetime = settings.media_download_url_minutes * 60
     return MediaLink(
         url=storage.presign_download(

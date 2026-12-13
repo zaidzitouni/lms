@@ -191,6 +191,8 @@ class CourseSummary(BaseModel):
     published_at: datetime | None
     #: ``None`` for anonymous visitors, else whether the viewer is enrolled.
     enrolled: bool | None = None
+    #: ``None`` for anonymous visitors, else whether the viewer bookmarked it.
+    favorite: bool | None = None
 
 
 class LessonOutline(BaseModel):
@@ -264,6 +266,11 @@ class LessonDetail(BaseModel):
     completed: bool | None
     #: File facts; the address itself comes from ``GET /lessons/{id}/media``.
     media: MediaInfo | None = None
+    #: Videos, enrolled learners: share watched and where to resume (seconds).
+    watched_percent: int | None = None
+    resume_position_seconds: int | None = None
+    #: The learner's answer to "was this lesson useful?".
+    feedback: bool | None = None
 
 
 class LessonProgressUpdate(BaseModel):

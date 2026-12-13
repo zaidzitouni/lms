@@ -12,6 +12,8 @@ import type {
   MediaLink,
   MyCourse,
   Page,
+  WatchReport,
+  WatchState,
 } from "./types";
 
 export interface CatalogueQuery {
@@ -55,3 +57,17 @@ export const setLessonCompleted = (lessonId: string, completed: boolean) =>
 
 export const getMediaLink = (lessonId: string, signal?: AbortSignal) =>
   api.get<MediaLink>(`/lessons/${lessonId}/media`, signal);
+
+export const reportWatch = (lessonId: string, report: WatchReport, keepalive = false) =>
+  api.post<WatchState>(`/lessons/${lessonId}/watch`, report, { keepalive });
+
+export const setFavorite = (courseId: string, favorite: boolean) =>
+  favorite
+    ? api.put<{ favorite: boolean }>(`/courses/${courseId}/favorite`)
+    : api.delete<{ favorite: boolean }>(`/courses/${courseId}/favorite`);
+
+export const myFavorites = (signal?: AbortSignal) =>
+  api.get<CourseSummary[]>("/me/favorites", signal);
+
+export const setFeedback = (lessonId: string, useful: boolean | null) =>
+  api.put<{ useful: boolean | null }>(`/lessons/${lessonId}/feedback`, { useful });

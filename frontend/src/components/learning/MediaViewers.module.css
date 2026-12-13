@@ -43,3 +43,13 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
 }
+
+.linkButton {
+  padding: 0;
+  font: inherit;
+  color: var(--color-primary);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  cursor: pointer;
+}

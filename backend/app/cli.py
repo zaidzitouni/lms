@@ -6,6 +6,7 @@ Usage (from ``backend/``)::
     uv run python -m app.cli create-admin --email admin@exemple.fr --name "Équipe pédagogique"
     uv run python -m app.cli seed-demo
     uv run python -m app.cli cleanup-media
+    uv run python -m app.cli purge-events
 
 The e-mail and password default to ``ADMIN_EMAIL`` and ``ADMIN_PASSWORD``
 from ``.env``. When no password is configured, it is asked interactively,
@@ -38,7 +39,7 @@ from app.models.course import Course, CourseStatus, LessonKind
 from app.models.user import UserRole
 from app.schemas.course import CourseCreate, LessonCreate, ModuleCreate
 from app.schemas.user import NewPassword
-from app.services import media, studio, users
+from app.services import analytics, media, studio, users
 
 
 async def create_admin(
@@ -177,6 +178,15 @@ async def _run_cleanup(settings: Settings) -> media.CleanupReport:
         await database.dispose()
 
 
+async def _run_purge(settings: Settings) -> int:
+    database = Database(settings)
+    try:
+        async with database.session_factory() as db:
+            return await analytics.purge_events(db, settings)
+    finally:
+        await database.dispose()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -185,9 +195,14 @@ def main(argv: list[str] | None = None) -> int:
     admin.add_argument("--name", help="display name, defaults to ADMIN_DISPLAY_NAME")
     commands.add_parser("seed-demo", help="create the French demonstration catalogue")
     commands.add_parser("cleanup-media", help="remove expired uploads and orphan objects")
+    commands.add_parser("purge-events", help="delete events older than EVENT_RETENTION_DAYS")
     args = parser.parse_args(argv)
 
     settings = get_settings()
+    if args.command == "purge-events":
+        removed = asyncio.run(_run_purge(settings))
+        print(f"Events older than {settings.event_retention_days} days deleted: {removed}")
+        return 0
     if args.command == "cleanup-media":
         try:
             result = asyncio.run(_run_cleanup(settings))

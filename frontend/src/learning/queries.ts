@@ -15,7 +15,8 @@ import {
 
 import * as learning from "@/api/learning";
 import type { CatalogueQuery } from "@/api/learning";
-import type { CourseDetail, LessonDetail } from "@/api/types";
+import { ApiError } from "@/api/client";
+import type { CourseDetail, LessonDetail, WatchReport } from "@/api/types";
 
 export const keys = {
   catalogue: (query: CatalogueQuery) => ["catalogue", query] as const,
@@ -24,6 +25,7 @@ export const keys = {
   myCourses: ["my-courses"] as const,
   lesson: (id: string) => ["lesson", id] as const,
   media: (lessonId: string) => ["media", lessonId] as const,
+  favorites: ["favorites"] as const,
 };
 
 export function useCatalogue(query: CatalogueQuery) {
@@ -132,4 +134,91 @@ export function useLessonCompletion(lesson: Pick<LessonDetail, "id" | "course">)
         client.invalidateQueries({ queryKey: keys.myCourses }),
       ]),
   });
+}
+
+export function useMyFavorites() {
+  return useQuery({
+    queryKey: keys.favorites,
+    queryFn: ({ signal }) => learning.myFavorites(signal),
+  });
+}
+
+/** Bookmark a course. The star changes at once; the lists refresh after. */
+export function useFavorite(course: Pick<CourseDetail, "id" | "slug">) {
+  const client = useQueryClient();
+  const courseKey = keys.course(course.slug);
+  return useMutation({
+    mutationFn: (favorite: boolean) => learning.setFavorite(course.id, favorite),
+    onMutate: async (favorite) => {
+      await client.cancelQueries({ queryKey: courseKey });
+      const before = client.getQueryData<CourseDetail>(courseKey);
+      if (before) client.setQueryData<CourseDetail>(courseKey, { ...before, favorite });
+      return { before };
+    },
+    onError: (_error, _favorite, context) => {
+      if (context?.before) client.setQueryData(courseKey, context.before);
+    },
+    onSettled: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: courseKey }),
+        client.invalidateQueries({ queryKey: keys.favorites }),
+        client.invalidateQueries({ queryKey: ["catalogue"] }),
+        client.invalidateQueries({ queryKey: keys.myCourses }),
+      ]),
+  });
+}
+
+/** "Was this lesson useful?" Answering again with the same value withdraws it. */
+export function useLessonFeedback(lessonId: string) {
+  const client = useQueryClient();
+  const lessonKey = keys.lesson(lessonId);
+  return useMutation({
+    mutationFn: (useful: boolean | null) => learning.setFeedback(lessonId, useful),
+    onMutate: async (useful) => {
+      await client.cancelQueries({ queryKey: lessonKey });
+      const before = client.getQueryData<LessonDetail>(lessonKey);
+      if (before) client.setQueryData<LessonDetail>(lessonKey, { ...before, feedback: useful });
+      return { before };
+    },
+    onError: (_error, _useful, context) => {
+      if (context?.before) client.setQueryData(lessonKey, context.before);
+    },
+  });
+}
+
+/**
+ * The function the video player calls to send a report.
+ *
+ * - A network failure is re-thrown, so the tracker keeps the segments and
+ *   sends them with the next report.
+ * - A refusal (4xx) is final: resending the same report would be refused
+ *   again, so it is dropped.
+ * - When a report completes the lesson (enough of the video watched), the
+ *   page shows it at once and the plan and "my courses" refresh.
+ */
+export function useWatchReporter(lesson: Pick<LessonDetail, "id" | "course">) {
+  const client = useQueryClient();
+  return async (report: WatchReport, keepalive: boolean): Promise<void> => {
+    let state;
+    try {
+      state = await learning.reportWatch(lesson.id, report, keepalive);
+    } catch (error) {
+      if (error instanceof ApiError && error.status >= 400 && error.status < 500) return;
+      throw error;
+    }
+    const cached = client.getQueryData<LessonDetail>(keys.lesson(lesson.id));
+    if (cached) {
+      client.setQueryData<LessonDetail>(keys.lesson(lesson.id), {
+        ...cached,
+        watched_percent: state.watched_percent,
+        completed: state.completed,
+      });
+    }
+    if (state.course_progress) {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: keys.course(lesson.course.slug) }),
+        client.invalidateQueries({ queryKey: keys.myCourses }),
+      ]);
+    }
+  };
 }

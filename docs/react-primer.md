@@ -162,7 +162,20 @@ and spacing are CSS variables in `src/styles/global.css` (`var(--color-primary)`
   (`src/components/learning/MediaViewers.tsx`). If the address expires during
   a long pause, the player asks for a new one and resumes at the same second.
 
-## 11. Everyday commands
+## 11. Tracking what is watched (step 7)
+
+- `src/learning/watchTracker.ts` is a plain TypeScript class (no React):
+  fed with the video's `currentTime`, it builds *segments* of continuous
+  playback and sends them every 15 s, on pause, seek, end, and when you
+  leave the page (`fetch` with `keepalive`, so the request survives the page).
+- The player resumes where you stopped and the lesson completes itself
+  once 90 % of the video has been watched.
+- Buttons that switch something on and off (favourite star, "utile ?") use
+  `aria-pressed`, so screen readers announce them as toggles.
+- In the browser's Network tab, filter on `watch` to see the reports and
+  the server's answer (seconds watched, percentage, completion).
+
+## 12. Everyday commands
 
 ```sh
 make web-install   # once, and after package.json changes (npm ci)

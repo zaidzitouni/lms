@@ -3,7 +3,7 @@
 
 .DEFAULT_GOAL := help
 .PHONY: help doctor up down ps logs storage-setup storage-check reset-data \
-        install api migrate migration admin seed media-cleanup db-shell test lint format check \
+        install api migrate migration admin seed media-cleanup events-purge db-shell test lint format check \
         web-install web web-build web-test web-lint web-format check-all
 
 BACKEND := cd backend &&
@@ -63,6 +63,9 @@ seed: ## Load the French demonstration catalogue (idempotent)
 
 media-cleanup: ## Remove expired uploads and orphan files from MinIO
 	$(BACKEND) uv run python -m app.cli cleanup-media
+
+events-purge: ## Delete raw events older than EVENT_RETENTION_DAYS (default 365)
+	$(BACKEND) uv run python -m app.cli purge-events
 
 test: ## Run the backend test suite
 	$(BACKEND) uv run pytest

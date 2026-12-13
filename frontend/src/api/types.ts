@@ -92,6 +92,8 @@ export interface CourseSummary {
   published_at: string | null;
   /** `null` for visitors. */
   enrolled: boolean | null;
+  /** `null` for visitors. */
+  favorite: boolean | null;
 }
 
 export interface LessonOutline {
@@ -156,6 +158,11 @@ export interface LessonDetail {
   /** `null` when an author previews without being enrolled. */
   completed: boolean | null;
   media: MediaInfo | null;
+  /** Videos, enrolled learners only. */
+  watched_percent: number | null;
+  resume_position_seconds: number | null;
+  /** "Was this lesson useful?": true, false, or no answer. */
+  feedback: boolean | null;
 }
 
 /** A temporary signed address of a lesson's file in object storage. */
@@ -165,4 +172,23 @@ export interface MediaLink {
   content_type: string;
   filename: string;
   size_bytes: number;
+}
+
+// --- Activity (app/schemas/activity.py) -------------------------------------
+
+export interface WatchReport {
+  session_id: string;
+  /** [start, end] in seconds, played since the previous report. */
+  segments: [number, number][];
+  position: number;
+  ended: boolean;
+}
+
+export interface WatchState {
+  watched_seconds: number;
+  duration_seconds: number | null;
+  watched_percent: number | null;
+  last_position_seconds: number;
+  completed: boolean;
+  course_progress: CourseProgress | null;
 }

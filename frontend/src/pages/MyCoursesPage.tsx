@@ -4,7 +4,7 @@ import { CourseCard } from "@/components/learning/CourseCard";
 import { ProgressBar } from "@/components/learning/ProgressBar";
 import { Alert } from "@/components/ui/Alert";
 import { Loading } from "@/components/ui/Loading";
-import { useMyCourses } from "@/learning/queries";
+import { useMyCourses, useMyFavorites } from "@/learning/queries";
 import { usePageTitle } from "@/lib/usePageTitle";
 
 import styles from "./CataloguePage.module.css";
@@ -12,6 +12,7 @@ import styles from "./CataloguePage.module.css";
 export function MyCoursesPage() {
   usePageTitle("Mes cours");
   const courses = useMyCourses();
+  const favorites = useMyFavorites();
 
   if (courses.isPending) return <Loading />;
   if (courses.isError) {
@@ -49,6 +50,17 @@ export function MyCoursesPage() {
             />
           ))}
         </div>
+      )}
+
+      {favorites.data && favorites.data.length > 0 && (
+        <section aria-labelledby="favorites-title" className={styles.section}>
+          <h2 id="favorites-title">Mes favoris</h2>
+          <div className={styles.grid}>
+            {favorites.data.map((course) => (
+              <CourseCard key={course.id} course={course} />
+            ))}
+          </div>
+        </section>
       )}
     </>
   );

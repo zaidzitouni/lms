@@ -20,7 +20,7 @@ from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import URL
 
@@ -38,6 +38,9 @@ class Environment(StrEnum):
     PRODUCTION = "production"
 
 
+DEV_PSEUDONYM_KEY = "dev-only-pseudonym-key"
+
+
 class Settings(BaseSettings):
     """Every setting the backend reads. Field names map to upper-case variables."""
 
@@ -45,6 +48,9 @@ class Settings(BaseSettings):
         env_file=REPOSITORY_ROOT / ".env",
         env_file_encoding="utf-8",
         extra="ignore",  # .env also holds variables meant for Docker Compose
+        # A configuration error must not print the raw values (passwords,
+        # keys) into the logs.
+        hide_input_in_errors=True,
     )
 
     # --- Application -------------------------------------------------------
@@ -112,10 +118,30 @@ class Settings(BaseSettings):
     #: the front end asks for a fresh link when one expires.
     media_download_url_minutes: int = Field(default=120, ge=1, le=24 * 60)
 
+    # --- Activity tracking and analytics ------------------------------------------
+    #: Raw events older than this are deleted by `make events-purge`.
+    event_retention_days: int = Field(default=365, ge=30)
+    #: Share of a video to watch for the lesson to complete by itself.
+    video_completion_ratio: float = Field(default=0.9, gt=0, le=1)
+    #: Opening the same lesson again within this delay is one view, not two.
+    lesson_view_window_minutes: int = Field(default=30, ge=1)
+    #: Key of the pseudonyms in exported data (HMAC). Changing it breaks the
+    #: link between exports; keep it secret: with it, pseudonyms can be
+    #: matched back to accounts.
+    analytics_pseudonym_key: SecretStr = SecretStr(DEV_PSEUDONYM_KEY)
+
     # --- Administrator bootstrap (used by `make admin`) -----------------------
     admin_email: str | None = None
     admin_password: SecretStr | None = None
     admin_display_name: str = "Administrateur"
+
+    @model_validator(mode="after")
+    def _no_development_secrets_in_production(self) -> Settings:
+        if self.is_production and (
+            self.analytics_pseudonym_key.get_secret_value() == DEV_PSEUDONYM_KEY
+        ):
+            raise ValueError("ANALYTICS_PSEUDONYM_KEY must be set to a secret value in production")
+        return self
 
     @property
     def s3_browser_endpoint_url(self) -> str:

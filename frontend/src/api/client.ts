@@ -52,6 +52,11 @@ type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 interface RequestOptions {
   body?: unknown;
   signal?: AbortSignal;
+  /**
+   * Let the request finish even if the page is being closed. Used for the
+   * last report of the video player when the learner leaves the page.
+   */
+  keepalive?: boolean;
 }
 
 export function readCookie(name: string): string | null {
@@ -82,7 +87,7 @@ async function csrfToken(): Promise<string> {
 async function send(
   method: Method,
   path: string,
-  { body, signal }: RequestOptions,
+  { body, signal, keepalive }: RequestOptions,
   token?: string,
 ): Promise<unknown> {
   const headers: Record<string, string> = { Accept: "application/json" };
@@ -97,6 +102,7 @@ async function send(
       body: body === undefined ? undefined : JSON.stringify(body),
       credentials: "same-origin",
       signal,
+      keepalive,
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") throw error;
@@ -146,8 +152,10 @@ async function request(method: Method, path: string, options: RequestOptions = {
  */
 export const api = {
   get: <T>(path: string, signal?: AbortSignal) => request("GET", path, { signal }) as Promise<T>,
-  post: <T>(path: string, body?: unknown) => request("POST", path, { body }) as Promise<T>,
+  post: <T>(path: string, body?: unknown, options: { keepalive?: boolean } = {}) =>
+    request("POST", path, { body, ...options }) as Promise<T>,
   put: <T>(path: string, body?: unknown) => request("PUT", path, { body }) as Promise<T>,
   patch: <T>(path: string, body?: unknown) => request("PATCH", path, { body }) as Promise<T>,
-  delete: <T = undefined>(path: string) => request("DELETE", path) as Promise<T>,
+  delete: <T = undefined>(path: string, body?: unknown) =>
+    request("DELETE", path, { body }) as Promise<T>,
 };

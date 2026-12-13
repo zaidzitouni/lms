@@ -1,0 +1,440 @@
+\documentclass[11pt,a4paper]{article}
+
+% ------------------------------------------------------------------
+%  Encoding, fonts, layout
+% ------------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm,headheight=14pt]{geometry}
+\usepackage{microtype}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,calc,backgrounds}
+\usepackage{hyperref}
+
+\setlength{\emergencystretch}{3em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\linespread{1.06}
+\setlist{itemsep=0.2em,topsep=0.3em}
+\renewcommand{\arraystretch}{1.25}
+
+% ------------------------------------------------------------------
+%  Colours
+% ------------------------------------------------------------------
+\definecolor{accent}{HTML}{0B6E69}
+\definecolor{codebg}{HTML}{F6F8FA}
+\definecolor{codeframe}{HTML}{D0D7DE}
+\definecolor{kw}{HTML}{8250DF}
+\definecolor{str}{HTML}{0A3069}
+\definecolor{cmt}{HTML}{6E7781}
+\definecolor{num}{HTML}{0550AE}
+\definecolor{notebg}{HTML}{EAF5F4}
+\definecolor{warnbg}{HTML}{FFF4E5}
+\definecolor{warnframe}{HTML}{D9822B}
+
+\hypersetup{colorlinks=true,linkcolor=accent,urlcolor=accent,citecolor=accent}
+
+% ------------------------------------------------------------------
+%  Headings, header/footer
+% ------------------------------------------------------------------
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.7em}
+\titlespacing*{\subsection}{0pt}{1.2em}{0.5em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyfoot[C]{\thepage}
+
+% ------------------------------------------------------------------
+%  Code listings
+% ------------------------------------------------------------------
+\lstdefinelanguage{JSON}{
+  morestring=[b]"
+}
+\lstdefinelanguage{TypeScript}{
+  keywords={const,let,function,return,if,else,export,import,from,type,interface,async,await,
+    new,throw,try,catch,for,of,true,false,null,undefined,extends,readonly,class,as,default},
+  sensitive=true, comment=[l]{//}, morecomment=[s]{/*}{*/},
+  morestring=[b]", morestring=[b]', morestring=[b]`}
+\lstdefinelanguage{Dockerfile}{
+  morekeywords={FROM,AS,RUN,COPY,WORKDIR,ENV,CMD,USER,EXPOSE,ARG,ENTRYPOINT},
+  sensitive=true, morecomment=[l]{\#}, morestring=[b]"
+}
+\lstdefinelanguage{nginx}{
+  morekeywords={server,listen,server_name,location,proxy_pass,proxy_set_header,
+    return,alias,root,ssl_certificate,ssl_certificate_key,client_max_body_size,
+    add_header,include,expires,proxy_read_timeout},
+  sensitive=true, morecomment=[l]{\#}, morestring=[b]"
+}
+\lstdefinelanguage{ini}{
+  morecomment=[l]{\#}, morecomment=[l]{;}, morestring=[b]",
+  moredelim=[s][\color{kw}\bfseries]{[}{]}
+}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{kw}\bfseries,
+  stringstyle=\color{str},
+  commentstyle=\color{cmt}\itshape,
+  numberstyle=\tiny\color{cmt},
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{codeframe}, framerule=0.4pt,
+  framesep=4pt, xleftmargin=6pt, xrightmargin=6pt,
+  aboveskip=0.8em, belowskip=0.6em,
+  columns=fullflexible, keepspaces=true,
+  breaklines=true, breakatwhitespace=true,
+  postbreak=\mbox{\textcolor{cmt}{$\hookrightarrow$}\space},
+  showstringspaces=false, tabsize=4, upquote=true,
+  captionpos=b,
+  % UTF-8 French characters inside listings (listings is byte-oriented)
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {ë}{{\"e}}1 {à}{{\`a}}1
+           {â}{{\^a}}1 {ç}{{\c{c}}}1 {î}{{\^i}}1 {ï}{{\"i}}1 {ô}{{\^o}}1
+           {ù}{{\`u}}1 {û}{{\^u}}1 {É}{{\'E}}1 {À}{{\`A}}1 {’}{{'}}1
+           {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1 {…}{{...}}1
+           {—}{{--}}1 {→}{{$\rightarrow$}}1
+}
+\lstdefinestyle{py}{language=Python,
+  morekeywords={async,await,self,None,True,False,yield,with,as},
+  emph={FastAPI,APIRouter,Depends,HTTPException,Annotated,BaseModel,Field,
+    Query,Request,UploadFile,BackgroundTasks,status},
+  emphstyle=\color{num}}
+\lstdefinestyle{ts}{language=TypeScript}
+\lstdefinestyle{sh}{language=bash,morekeywords={uv,pip,fastapi,sudo,git,docker,gcloud,alembic,pytest}}
+\lstdefinestyle{html}{language=HTML,morekeywords={block,endblock,extends,for,endfor,if,else,endif,url_for}}
+
+% ------------------------------------------------------------------
+%  Call-out boxes
+% ------------------------------------------------------------------
+\newtcolorbox{keyidea}[1][Key idea]{enhanced,breakable,colback=notebg,
+  colframe=accent,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  fonttitle=\bfseries\small,title={#1}}
+\newtcolorbox{pitfall}[1][Pitfall]{enhanced,breakable,colback=warnbg,
+  colframe=warnframe,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  fonttitle=\bfseries\small,title={#1}}
+
+% inline code: allow line breaks after underscores in long identifiers
+\newcommand{\codeunderscore}{\textunderscore\allowbreak}
+\newcommand{\code}[1]{\texorpdfstring{{\let\_\codeunderscore\texttt{#1}}}{#1}}
+\newcommand{\file}[1]{\texorpdfstring{{\let\_\codeunderscore\texttt{\color{accent}#1}}}{#1}}
+
+% ------------------------------------------------------------------
+%  TikZ styles shared by all report parts
+% ------------------------------------------------------------------
+\tikzset{
+  box/.style={draw=accent, fill=notebg, rounded corners=2pt, thick,
+    minimum height=9mm, minimum width=26mm, align=center, font=\small},
+  store/.style={draw=accent, fill=white, thick, cylinder, shape border rotate=90,
+    aspect=0.25, minimum height=12mm, minimum width=20mm, align=center, font=\small},
+  ext/.style={draw=cmt, dashed, rounded corners=2pt, minimum height=9mm,
+    minimum width=26mm, align=center, font=\small},
+  flow/.style={-{Stealth[length=2.2mm]}, thick, draw=black!70},
+  lbl/.style={font=\scriptsize, fill=white, inner sep=1pt},
+  group/.style={draw=codeframe, rounded corners=4pt, inner sep=3mm},
+}
+\newcommand{\reportpart}[2]{%
+  \fancyhead[L]{\small LMS \& Recommender Systems --- Technical Report}%
+  \fancyhead[R]{\small Part #1 of 9}%
+  \title{\color{accent}\bfseries LMS with Recommender Systems\\[0.3em]
+    \Large Technical Report --- Part #1: #2}%
+  \author{Project Technical Report}%
+}
+\reportpart{6}{Tracking, Analytics and Administration}
+\date{Version 0.1 --- Step 7 (tracking and analytics)}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\begin{abstract}
+\noindent This part documents how the platform observes learning and what it does with the observations. Step~7 adds an append-only event log written by the services where actions happen, a measure of video watching built from segments reported by the player and merged on the server, automatic resume and completion, favourites and usefulness feedback, course indicators, a viewing heat map, a pseudonymised export, a retention period for raw events, and the learner's rights to obtain a copy of their data and to delete their account. These signals feed the recommenders of Parts~7 and~8. Step~8 will extend this part with the instructor studio and the administration interface, including the dashboards that display the indicators described here.
+\end{abstract}
+
+\setcounter{tocdepth}{2}
+\tableofcontents
+\newpage
+
+% ==================================================================
+\section{Scope of Step 7}
+% ==================================================================
+
+Steps~3 to~6 record \emph{state}: who is enrolled, which lessons are ticked. A learning platform and its recommenders also need \emph{behaviour}: what was opened, how much of a video was actually watched, what learners search for and do not find, what they find useful. Step~7 adds that layer, with three constraints:
+
+\begin{itemize}
+  \item \textbf{Trust what can be trusted.} Most actions are already performed by the server, which can record them itself. The browser is asked only for what it alone can see, the seconds of video actually played, and those reports are checked for plausibility.
+  \item \textbf{Serve pages from state, analyse from events.} Resume positions and progress are read from small state tables updated with each event, never recomputed from the log.
+  \item \textbf{Respect the people observed.} Instructors see aggregates; exports carry pseudonyms; raw events expire; learners can download and erase their data.
+\end{itemize}
+
+Following the revised roadmap of Part~1, step~7 also delivers the features that depend on these signals: the instrumented player with automatic resume, favourites, and usefulness feedback.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Module} & \textbf{Responsibility} \\
+\midrule
+\file{models/activity.py} & \code{learning\_events}, \code{video\_watch}, \code{course\_favorites}, \code{lesson\_feedback} \\
+\file{services/events.py} & Writing to the log; one view per learner, lesson and time window \\
+\file{services/intervals.py} & Pure arithmetic on watched segments and the heat-map histogram \\
+\file{services/activity.py} & Watch reports, automatic completion, favourites, feedback \\
+\file{services/analytics.py} & Indicators, heat map, overview, export, retention \\
+\file{services/privacy.py} & Personal data export and account deletion \\
+\file{frontend/src/learning/watchTracker.ts} & Turns \code{<video>} events into segments and reports \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ==================================================================
+\section{What Is Recorded, and Where}
+% ==================================================================
+
+\begin{center}
+\begin{tikzpicture}[node distance=7mm and 14mm]
+\node[box, minimum width=30mm] (browser) {Browser\\\scriptsize video player};
+\node[box, right=of browser, minimum width=34mm] (services) {Services\\\scriptsize enrol, complete, view\ldots};
+\node[store, right=of services, minimum width=30mm] (log) {\code{learning\_events}\\\scriptsize append-only};
+\node[store, below=of services, minimum width=34mm] (state) {State tables\\\scriptsize \code{video\_watch}, favourites\ldots};
+\node[box, below=of log, minimum width=30mm] (analytics) {Analytics,\\recommenders};
+\draw[flow] (browser) -- node[lbl,above]{segments} (services);
+\draw[flow] (services) -- node[lbl,above]{events} (log);
+\draw[flow] (services) -- node[lbl,right]{same transaction} (state);
+\draw[flow] (log) -- (analytics);
+\draw[flow] (state) -- (analytics);
+\end{tikzpicture}
+\end{center}
+
+Each event is a row with the server's timestamp, a type, the user (if any), the course and lesson concerned, and a small JSON document of details. It is written by the service that performs the action, in the same transaction: an enrolment and its \code{course\_enrolled} event are committed together or not at all, and a repeated request that changes nothing records nothing.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Event} & \textbf{Recorded when} \\
+\midrule
+\code{course\_enrolled}, \code{course\_left} & An enrolment is created or removed (not on repeated requests) \\
+\code{lesson\_viewed} & An enrolled learner opens a lesson; at most once per 30~minutes and lesson \\
+\code{document\_opened} & An enrolled learner obtains the signed link of a PDF \\
+\code{video\_watched} & A watch report adds segments; details: session, segments, new seconds, position \\
+\code{lesson\_completed}, \code{lesson\_uncompleted} & The completion state changes; \code{automatic} tells a tick from a watched video \\
+\code{course\_favorited}, \code{course\_unfavorited} & A favourite is added or removed \\
+\code{lesson\_feedback} & A learner answers, changes or withdraws ``was this useful?'' \\
+\code{catalogue\_searched} & A search is run (first page only), with its number of results, by anyone \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\paragraph{Views without noise.} The lesson page asks the API again when its tab regains focus; counting every request would turn tab switching into reading. A view is therefore recorded only if the same learner has not viewed the same lesson within the window (\code{LESSON\_VIEW\_WINDOW\_MINUTES}, 30 by default). Authors previewing their own course are not learners: their views are not recorded at all.
+
+\paragraph{Logging on GET.} Lesson views and searches are recorded while answering \code{GET} requests. HTTP requires \code{GET} to be \emph{safe}, meaning that it does not change the resource requested; appending to a log is an observation of the request, not a change of the lesson or the catalogue, so the rule holds. The same reasoning applies to web servers' access logs.
+
+\paragraph{Searches.} Only the first page of results counts as a search; turning pages is not searching again. Searches from visitors are recorded without a user. A search that finds nothing is the clearest signal of what the catalogue lacks, and the overview of Section~\ref{sec:indicators} lists them.
+
+% ==================================================================
+\section{Data Model}
+% ==================================================================
+
+\paragraph{The log.} \code{learning\_events} has a 64-bit identity key rather than a UUID: the table grows by many rows per learner and day, and a compact, increasing key keeps its indexes small and its inserts at the end of the index. It is indexed by time alone (for retention), and by course, user and type, each combined with time, for the analytics queries. Rows are never updated. The timestamp is the server's: client clocks are wrong often enough not to be trusted, and ordering by server time cannot be manipulated.
+
+\paragraph{State tables.} \code{video\_watch} holds, per learner and video, the merged watched intervals, the number of seconds watched and the last position; \code{course\_favorites} and \code{lesson\_feedback} hold one row per learner and course or lesson. All four tables use composite primary keys, so ``at most one row per learner and item'' is enforced by the database and every write is an upsert.
+
+\paragraph{Deletion semantics.} State rows cascade with their user, course or lesson. Events cascade with their course or lesson, which can only disappear while still a draft (Part~4), but \emph{not} with their user: deleting an account sets \code{user\_id} to \code{NULL} (Section~\ref{sec:rights}).
+
+% ==================================================================
+\section{Measuring Video Watching}
+% ==================================================================
+
+\subsection{In the browser: segments}
+
+A video element advances \code{currentTime} and fires \code{timeupdate} about four times a second. \code{WatchTracker}, a class with no dependency on React or the network, turns these notifications into \emph{segments}. As long as each time follows the previous one closely (at most two seconds later, which covers double-speed playback), one segment grows; a backward step, a larger jump or a \code{seeking} event closes it and the next notification starts a new one.
+
+\begin{center}
+\begin{tikzpicture}[x=1.15mm, y=6mm]
+\draw[codeframe, thick] (0,0) -- (100,0);
+\foreach \x in {0,20,40,60,80,100} { \draw (\x,0.15) -- (\x,-0.15); \node[lbl, below] at (\x,-0.2) {\x~s}; }
+\node[lbl, left] at (-1,1.2) {played};
+\fill[accent!70] (0,1) rectangle (40,1.4);
+\fill[accent!70] (120*0.5,1) rectangle (150*0.5,1.4);
+\fill[accent!40] (30,1.6) rectangle (60,2.0);
+\node[lbl, right] at (101,1.2) {0--40, 60--75, then 30--60};
+\node[lbl, left] at (-1,-1.3) {merged};
+\fill[codeframe] (0,-1.5) rectangle (75,-1.1);
+\node[lbl, right] at (101,-1.3) {[0, 75): 75~s watched};
+\end{tikzpicture}
+\end{center}
+
+Segments are sent in a \emph{report}: every 15 seconds while playing, and on pause, at the end, after a seek, when the tab is hidden and when the learner navigates away. The last two use \code{fetch} with \code{keepalive}, which lets a request outlive the page that sent it; \code{navigator.sendBeacon}, the usual tool for this, cannot set the CSRF header that every change requires. A report that cannot be delivered because of the network keeps its segments for the next one, while a report refused by the server is dropped, since resending it would be refused again.
+
+\begin{pitfall}[A report before anything was played]
+The first version of the player sent a ``last'' report whenever it was unmounted. In development, React's StrictMode mounts components twice, so opening a lesson immediately sent a report at position~0, overwriting the position saved by the previous visit: resume would silently never work. The tracker now sends nothing until the learner has played or sought, and a test covers it.
+\end{pitfall}
+
+\subsection{On the server: intervals}
+
+The report endpoint, \code{POST /api/lessons/\{id\}/watch}, accepts reports only from enrolled learners and only for video lessons. \file{services/intervals.py} then:
+
+\begin{enumerate}
+  \item \textbf{normalises} the segments: cut to the video's measured duration, starts rounded down and ends up to whole seconds, segments shorter than half a second dropped;
+  \item \textbf{merges} them with the stored intervals into a sorted list of disjoint, half-open intervals $[a, b)$, so adjacent intervals join exactly and the length of $[a,b)$ is $b - a$;
+  \item \textbf{measures} the total, the share of the video watched, and stores the position.
+\end{enumerate}
+
+Merging makes reports \emph{idempotent}: a second sent twice, or watched twice, counts once, so retries are harmless and rewinding does not inflate the measure. The original project merged intervals in the browser; doing it on the server makes the stored value authoritative.
+
+\paragraph{Plausibility.} A report cannot claim more new playback than $2.5\times$ the time elapsed since the previous one, plus 30 seconds (five minutes for a first report). A script can still post plausible reports slowly, so watch data is treated as a \emph{signal}, never as a certificate; a course needing proof of attendance would need other means.
+
+\paragraph{Resume.} The lesson page receives the last position, unless it is under five seconds or past 95~\% of the video, where starting again is more useful. The player seeks there once the video's metadata is loaded, says so (``Reprise à 0:16, là où vous vous étiez arrêté'') and offers ``Revoir depuis le début''.
+
+\paragraph{Automatic completion.} When the share watched reaches \code{VIDEO\_COMPLETION\_RATIO} (90~\% by default), the report completes the lesson through the same function as the manual tick, recording \code{lesson\_completed} with \code{automatic: true}. The response carries the new course progress, so the page shows the completion immediately. A learner can still untick the lesson; it does not complete itself again, since the threshold is only checked on lessons not yet completed.
+
+% ==================================================================
+\section{Favourites and Usefulness Feedback}
+% ==================================================================
+
+Logged-in users can bookmark a course from its page; favourites appear in ``Mes cours'', and the catalogue and course responses carry a \code{favorite} flag alongside \code{enrolled}. Enrolled learners answer ``Cette leçon vous a-t-elle été utile ?'' with Oui or Non under each lesson; pressing the selected answer again withdraws it. Both controls are buttons with \code{aria-pressed}, so screen readers announce them as toggles, and both update the page before the server answers and roll back on failure, like the completion tick of Part~5.
+
+Adding or removing a favourite twice records one event: the statements use \code{INSERT \ldots ON CONFLICT DO NOTHING RETURNING} and \code{DELETE \ldots RETURNING}, and an event is written only when a row is returned. A first version relied on the driver's row count, which SQLAlchemy reported as $-1$ (``unknown'') for this table, so repeated requests recorded duplicate events; the test of idempotency caught it, and all such statements now use \code{RETURNING}.
+
+% ==================================================================
+\section{Indicators}
+\label{sec:indicators}
+% ==================================================================
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Indicator} & \textbf{Definition} \\
+\midrule
+Enrolled, completed & Current enrolments; those with a completion milestone \\
+Completion rate & Completed / enrolled \\
+Average progress & Completed lessons of enrolled learners / (enrolled $\times$ lessons) \\
+Active learners & Distinct learners with an event on the course in the last 7 and 30 days \\
+Lesson viewers & Distinct learners who opened the lesson \\
+Lesson completion rate & Learners who completed it / enrolled; read in order, a \emph{drop-off curve} \\
+Average watched & Mean share watched by the learners who started the video \\
+Useful, not useful & Current answers to the feedback question \\
+Heat map & For each part of a video, the number of learners who watched any second of it \\
+Overview (admin) & Users, published courses, enrolments, completions, daily active users and events over 30 days, top 20 searches with the number that found nothing \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\paragraph{Heat map.} The video is divided into equal parts (50 by default, never shorter than a second) and each learner counts once per part they watched. Counting learners rather than plays keeps one learner rewinding ten times from looking like ten viewers. Read from left to right, the counts show where learners skip, where they stop, and which passages they return to; since rewatching does not raise a count, a passage revisited by many learners still stands out as a plateau that does not fall.
+
+\paragraph{Who sees what.} Course indicators and heat maps are available to the course's owner and to administrators; the overview to administrators only. None of these responses contains an individual: they are counts and averages. The original project offered administrators a per-learner drill-down under pseudonyms; the rebuild leaves individual sequences to the export, which is designed for analysis outside the platform.
+
+\paragraph{Cost.} Indicators are computed on request with a handful of aggregate queries over indexed tables; the heat map reads one row of intervals per learner of the video. This is ample for the size of a course. A large deployment would materialise daily aggregates, a change confined to \file{services/analytics.py}.
+
+% ==================================================================
+\section{Export and Pseudonymisation}
+% ==================================================================
+
+\code{GET /api/analytics/events.csv} exports events, filtered by course and period, as CSV: time, event type, learner, course, lesson and details. Instructors must name one of their courses; administrators may export everything.
+
+\paragraph{Pseudonyms.} The learner column never contains an identifier or an address. It contains \code{a\_} followed by the first 16 hexadecimal digits of $\mathrm{HMAC\text{-}SHA256}(K, \mathit{user\ id})$, with a secret key $K$. The same learner always gets the same pseudonym, so sequences of activity can be analysed, but the pseudonym cannot be traced back without $K$. A plain hash would not do: user identifiers are a known, enumerable set, and anyone could hash them all and compare. The key comes from \code{ANALYTICS\_PSEUDONYM\_KEY}; the application refuses to start in production with the development default, and configuration errors no longer echo the values read (\code{hide\_input\_in\_errors}), so a misconfiguration cannot print secrets into logs. The original stored its pseudonym key in a database table, where any database dump would carry it alongside the identities it protects.
+
+Pseudonymised data remains personal data in the sense of the GDPR, since the key holder can re-identify it; the export reduces exposure, it does not anonymise.
+
+\paragraph{Streaming without holding the session.} The CSV is written, in batches of a thousand rows read with \code{yield\_per}, into a temporary file that stays in memory up to 5~MB and spills to disk beyond. Only then does the response start, streaming the file. Writing during the response would require the database session to outlive the request handler, which depends on how FastAPI closes dependencies; building the file first avoids that question and never holds a large export in memory.
+
+% ==================================================================
+\section{Retention and Data Rights}
+\label{sec:rights}
+% ==================================================================
+
+\paragraph{Retention.} \code{make events-purge} deletes raw events older than \code{EVENT\_RETENTION\_DAYS} (365 by default, at least 30) and is meant to run daily. It keeps the state tables: progress, watched intervals, favourites and feedback are what learners see and rely on, not a record of their behaviour.
+
+\paragraph{Access and portability.} ``Télécharger mes données'' in ``Mon compte'' downloads \code{mes-donnees.json}: the account, enrolments, completed lessons, watched intervals, favourites, feedback answers and every event of the learner, with course and lesson titles rather than identifiers. A plain link suffices: a \code{GET} carries the session cookie and needs no CSRF token.
+
+\paragraph{Erasure.} ``Supprimer mon compte'' asks for the password again, so that a session left open on a shared computer is not enough to destroy an account. The deletion removes the user and, by cascade, sessions, enrolments, progress, watched intervals, favourites and feedback. Events are kept with no user: they still count in totals such as views, searches and reports, but nothing links them to a person any more. Consequently the learner also disappears from figures that count distinct learners, from the heat map and from completion rates. That is the meaning of erasure, and the real-browser session of Section~\ref{sec:verification7} observed it. Instructors who own courses must first hand them over (step~8), because courses cannot be left without an owner.
+
+% ==================================================================
+\section{API Additions}
+% ==================================================================
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}llX@{}}
+\toprule
+\textbf{Method} & \textbf{Path} & \textbf{Purpose} \\
+\midrule
+POST & \code{/api/lessons/\{id\}/watch} & Watch report; returns watched share, position, completion \\
+PUT & \code{/api/lessons/\{id\}/feedback} & ``Useful?'' \code{true}, \code{false} or \code{null} \\
+PUT, DELETE & \code{/api/courses/\{id\}/favorite} & Add or remove a favourite (idempotent) \\
+GET & \code{/api/me/favorites} & Favourite courses \\
+GET & \code{/api/me/export} & Personal data (JSON attachment) \\
+DELETE & \code{/api/me} & Delete the account (password in the body) \\
+GET & \code{/api/analytics/courses/\{id\}} & Course indicators (owner, admin) \\
+GET & \code{/api/analytics/lessons/\{id\}/heatmap} & Viewing heat map (owner, admin) \\
+GET & \code{/api/analytics/overview} & Platform indicators (admin) \\
+GET & \code{/api/analytics/events.csv} & Pseudonymised export (owner of the course, admin) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Lesson responses gain \code{watched\_percent}, \code{resume\_position\_seconds} and \code{feedback}; course summaries gain \code{favorite}.
+
+% ==================================================================
+\section{Verification of Step 7}
+\label{sec:verification7}
+% ==================================================================
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lcX@{}}
+\toprule
+\textbf{Tests} & \textbf{Count} & \textbf{What they establish} \\
+\midrule
+\file{test\_intervals.py} & 9 & Clamping, rounding, noise, merging of adjacent, overlapping, contained and reversed intervals; rewatching counted once; heat map counts learners, not plays \\
+\file{test\_activity.py} & 12 & Events recorded once per change; one view per window; author previews ignored; searches on the first page only, visitors anonymous; merging and resume; completion at 90~\%; implausible reports refused; clamping; access rules; favourites and feedback \\
+\file{test\_analytics.py} & 10 & Indicators and drop-off on a known scenario; heat map; permissions; overview and searches without results; pseudonymised, stable, key-dependent export; purge keeps state; personal data export; deletion with password, anonymised events, owners refused \\
+\file{test\_config\ldots py} & +1 & Production refuses the development pseudonym key without echoing values \\
+\file{watchTracker.test.ts} & 9 & Segments on pause, seek and jumps; periodic reports; end; undelivered segments kept; nothing sent before interaction \\
+\file{activity.test.tsx} & 9 & Resume and restart; reports on pause and automatic completion shown; no tracking in preview; feedback toggles; favourite star; favourites listed; data download and deletion \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The backend suite has 156 tests and the frontend 74. In Chrome, against the S3 emulator, a learner played a real 40-second H.264 video at double speed and paused: one report carried the segment from 0.3 to 16.8 seconds, stored as 17 seconds (42~\%). After a reload the player resumed at 0:16 and the page read ``vue à 42~\%''. Played to the end, the video sent an \code{ended} report and the lesson completed itself without a click. Leaving the page during playback produced a final report. Feedback and favourites worked, and the downloaded data contained every section. The instructor's indicators showed the learner, the heat map was full, and the CSV carried only a pseudonym, never the address. After the account was deleted, enrolment and distinct-viewer figures fell to zero, as erasure requires.
+
+Besides the replayed StrictMode report and the row-count defect described above, the step met one more: SQLAlchemy~2.1 deprecated \code{Result.tuples()}, and the test configuration, which turns deprecation warnings from application code into errors, stopped the analytics tests until the calls were replaced.
+
+% ==================================================================
+\section{Compared with the Original}
+% ==================================================================
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+\textbf{Aspect} & \textbf{Original} & \textbf{Rebuilt} \\
+\midrule
+Event source & Batches of client events (play, pause, seek, rate, heartbeat) with identifiers and sequences & Actions recorded by the services; the client reports only played segments \\
+Watched measure & Recomputed from raw events at each analytics request; intervals merged in the browser & Merged intervals maintained on the server per report; idempotent \\
+Plausibility & Bounds; heartbeats of at most 60~s & Bounds; playback claimed against elapsed time \\
+Learner features & Position and coverage per resource; favourite and usefulness & Resume, automatic completion, favourites per course, usefulness per lesson \\
+Analytics & Per-resource metrics; per-learner drill-down under pseudonyms & Course indicators, drop-off, heat map, searches without results; aggregates only \\
+Pseudonym key & Stored in a database table & Secret in the environment; refused default in production \\
+Retention & Policy in the database, 90 days, off by default & 365 days by setting, purge command, derived state kept \\
+Data rights & Administrator deletes a learner and all events & Learner downloads their data; self-service erasure with password; events anonymised \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Step~8 builds the screens on top of this part: the instructor studio for courses, files and quizzes, account administration, and dashboards showing the indicators and heat maps described here.
+
+\end{document}

@@ -117,3 +117,44 @@
     max-height: none;
   }
 }
+
+.hint {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.feedback {
+  margin: 0 0 var(--space-8);
+}
+
+.feedbackQuestion {
+  margin-bottom: var(--space-2);
+  font-weight: 600;
+}
+
+.feedbackButtons {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.choice {
+  min-height: 2.5rem;
+  padding: var(--space-1) var(--space-4);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.choice:hover {
+  border-color: var(--color-primary);
+}
+
+.choice[aria-pressed="true"] {
+  color: var(--color-primary);
+  font-weight: 700;
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+}

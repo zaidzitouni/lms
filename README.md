@@ -66,7 +66,7 @@ credentials to `MINIO_ROOT_*` and creates the backend's own key.
 | 4 | MinIO integration (presigned upload/download) | done |
 | 5 | React foundations | done |
 | 6 | Learner interface (catalogue, courses, lesson reader, progress) | done |
-| 7 | Tracking and analytics (instrumented player, resume, favourites, feedback) | |
+| 7 | Tracking and analytics (instrumented player, resume, favourites, feedback) | done |
 | 8 | Studio and administration (authoring, quizzes, accounts, dashboards) | |
 | 9 | Recommender systems I (baselines, content-based) | |
 | 10 | Recommender systems II (collaborative, rules, hybrids) | |

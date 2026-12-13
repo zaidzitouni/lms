@@ -10,7 +10,13 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Loading } from "@/components/ui/Loading";
 import { allLessons } from "@/learning/navigation";
-import { useCourse, useLesson, useLessonCompletion } from "@/learning/queries";
+import {
+  useCourse,
+  useLesson,
+  useLessonCompletion,
+  useLessonFeedback,
+  useWatchReporter,
+} from "@/learning/queries";
 import { formatMinutes, KIND_LABELS, lessonMinutes } from "@/lib/labels";
 import { usePageTitle } from "@/lib/usePageTitle";
 
@@ -49,6 +55,8 @@ export function LessonPage() {
 function LessonView({ lesson }: { lesson: LessonDetail }) {
   const course = useCourse(lesson.course.slug);
   const completion = useLessonCompletion(lesson);
+  const reportWatch = useWatchReporter(lesson);
+  const enrolled = lesson.completed !== null; // null: an author's preview
   const minutes = lessonMinutes(lesson);
 
   const titles = new Map(
@@ -84,11 +92,19 @@ function LessonView({ lesson }: { lesson: LessonDetail }) {
         <p className={styles.meta}>
           {KIND_LABELS[lesson.kind]}
           {minutes !== null && ` · ${formatMinutes(minutes)}`}
+          {lesson.kind === "video" && enrolled && lesson.watched_percent !== null && (
+            <> · vue à {lesson.watched_percent} %</>
+          )}
         </p>
 
         {lesson.kind === "video" &&
           (lesson.media ? (
-            <VideoPlayer lessonId={lesson.id} title={lesson.title} />
+            <VideoPlayer
+              lessonId={lesson.id}
+              title={lesson.title}
+              resumeAt={lesson.resume_position_seconds}
+              report={enrolled ? reportWatch : undefined}
+            />
           ) : (
             <MissingFile />
           ))}
@@ -135,12 +151,19 @@ function LessonView({ lesson }: { lesson: LessonDetail }) {
               <p>{completion.error.message}</p>
             </Alert>
           )}
+          {lesson.kind === "video" && enrolled && !lesson.completed && (
+            <p className={styles.hint}>
+              La leçon se termine d’elle-même quand vous avez regardé l’essentiel de la vidéo.
+            </p>
+          )}
           {justFinished && (
             <Alert tone="success" title="Félicitations !">
               <p>Vous avez terminé toutes les leçons de ce cours.</p>
             </Alert>
           )}
         </section>
+
+        {enrolled && <Feedback lesson={lesson} />}
 
         <nav className={styles.pager} aria-label="Leçons précédente et suivante">
           {lesson.previous_lesson_id ? (
@@ -168,6 +191,54 @@ function LessonView({ lesson }: { lesson: LessonDetail }) {
         </nav>
       </article>
     </div>
+  );
+}
+
+/** "Was this lesson useful?" Pressing the selected answer again withdraws it. */
+function Feedback({ lesson }: { lesson: LessonDetail }) {
+  const feedback = useLessonFeedback(lesson.id);
+  const answer = lesson.feedback;
+  const choose = (useful: boolean) => {
+    feedback.mutate(answer === useful ? null : useful);
+  };
+  return (
+    <section className={styles.feedback} aria-labelledby="feedback-question">
+      <p id="feedback-question" className={styles.feedbackQuestion}>
+        Cette leçon vous a-t-elle été utile ?
+      </p>
+      <div className={styles.feedbackButtons}>
+        <button
+          type="button"
+          aria-pressed={answer === true}
+          className={styles.choice}
+          onClick={() => {
+            choose(true);
+          }}
+        >
+          👍 Oui
+        </button>
+        <button
+          type="button"
+          aria-pressed={answer === false}
+          className={styles.choice}
+          onClick={() => {
+            choose(false);
+          }}
+        >
+          👎 Non
+        </button>
+      </div>
+      {answer !== null && (
+        <p className={styles.hint} role="status">
+          Merci, votre avis aide à améliorer le cours et vos recommandations.
+        </p>
+      )}
+      {feedback.isError && (
+        <Alert tone="error">
+          <p>{feedback.error.message}</p>
+        </Alert>
+      )}
+    </section>
   );
 }
 

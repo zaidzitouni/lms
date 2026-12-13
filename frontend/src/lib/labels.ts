@@ -63,3 +63,12 @@ export function formatBytes(size: number): string {
   const text = unit === 0 ? String(value) : value.toFixed(1).replace(".", ",").replace(",0", "");
   return `${text} ${units[unit] ?? ""}`;
 }
+
+/** 70 -> "1:10", 3725 -> "1:02:05" (a video position) */
+export function formatClock(seconds: number): string {
+  const total = Math.floor(seconds);
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const secs = String(total % 60).padStart(2, "0");
+  return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${secs}` : `${minutes}:${secs}`;
+}

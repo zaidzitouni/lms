@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from alembic.config import Config
 from alembic.script import ScriptDirectory
-from pydantic import SecretStr
+from pydantic import SecretStr, ValidationError
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -36,9 +36,19 @@ def test_password_is_never_printed() -> None:
 
 def test_production_flag() -> None:
     settings = Settings(
-        postgres_password=SecretStr("x"), app_env=Environment.PRODUCTION, _env_file=None
+        postgres_password=SecretStr("x"),
+        app_env=Environment.PRODUCTION,
+        analytics_pseudonym_key=SecretStr("a-real-secret"),
+        _env_file=None,
     )
     assert settings.is_production
+
+
+def test_production_refuses_the_development_pseudonym_key() -> None:
+    with pytest.raises(ValidationError, match="ANALYTICS_PSEUDONYM_KEY") as caught:
+        Settings(postgres_password=SecretStr("x"), app_env=Environment.PRODUCTION, _env_file=None)
+    # The error must not echo configuration values (passwords) into logs.
+    assert "input_value" not in str(caught.value)
 
 
 @pytest.mark.anyio

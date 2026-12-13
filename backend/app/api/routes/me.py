@@ -1,14 +1,17 @@
-"""The current user's own account: profile, password, sessions."""
+"""The current user's own account: profile, password, sessions, data rights."""
 
 from __future__ import annotations
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Response, status
+from fastapi.responses import JSONResponse
 
-from app.api.deps import CurrentAuth, CurrentUser, DbSession
+from app.api.cookies import clear_session_cookie, set_csrf_cookie
+from app.api.deps import CurrentAuth, CurrentUser, DbSession, SettingsDep
 from app.api.responses import error_responses
-from app.schemas.course import MyCourse
-from app.schemas.user import PasswordChange, ProfileUpdate, UserPrivate
-from app.services import learning, sessions, users
+from app.core.security import generate_token
+from app.schemas.course import CourseSummary, MyCourse
+from app.schemas.user import AccountDeletion, PasswordChange, ProfileUpdate, UserPrivate
+from app.services import activity, learning, privacy, sessions, users
 
 router = APIRouter(prefix="/me", tags=["me"], responses=error_responses(401))
 
@@ -55,3 +58,35 @@ async def logout_other_sessions(auth: CurrentAuth, db: DbSession) -> None:
 @router.get("/courses", summary="My enrolled courses with progress")
 async def my_courses(user: CurrentUser, db: DbSession) -> list[MyCourse]:
     return await learning.my_courses(db, user)
+
+
+@router.get("/favorites", summary="My favourite courses")
+async def my_favorites(user: CurrentUser, db: DbSession) -> list[CourseSummary]:
+    return await activity.favorite_courses(db, user)
+
+
+@router.get("/export", summary="Download all my data (JSON)")
+async def export_my_data(user: CurrentUser, db: DbSession) -> JSONResponse:
+    data = await privacy.export_personal_data(db, user)
+    return JSONResponse(
+        data,
+        headers={"Content-Disposition": 'attachment; filename="mes-donnees.json"'},
+    )
+
+
+@router.delete(
+    "",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete my account",
+    responses=error_responses(409, 422),
+)
+async def delete_my_account(
+    data: AccountDeletion,
+    response: Response,
+    user: CurrentUser,
+    db: DbSession,
+    settings: SettingsDep,
+) -> None:
+    await privacy.delete_account(db, user, password=data.password)
+    clear_session_cookie(response, settings)
+    set_csrf_cookie(response, generate_token(), settings)

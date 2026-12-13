@@ -26,6 +26,7 @@ export function summary(overrides: Partial<CourseSummary> = {}): CourseSummary {
     total_minutes: 95,
     published_at: "2026-12-01T10:00:00Z",
     enrolled: null,
+    favorite: null,
     ...overrides,
   };
 }
@@ -99,6 +100,9 @@ export function lesson(overrides: Partial<LessonDetail> = {}): LessonDetail {
     next_lesson_id: "l2",
     completed: false,
     media: null,
+    watched_percent: null,
+    resume_position_seconds: null,
+    feedback: null,
     ...overrides,
   };
 }

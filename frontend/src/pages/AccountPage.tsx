@@ -1,4 +1,8 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type SubmitEvent } from "react";
+import { useNavigate } from "react-router";
+
+import { deleteAccount, PERSONAL_DATA_URL } from "@/api/account";
 
 import type { CurrentUser, LearnerLevel } from "@/api/types";
 import {
@@ -13,8 +17,10 @@ import { SelectField, TextField } from "@/components/ui/Field";
 import { FormError } from "@/components/ui/FormError";
 import { NO_ERRORS, toFormErrors, type FormErrors } from "@/lib/formErrors";
 import { formatDate, LEVEL_LABELS, ROLE_LABELS } from "@/lib/labels";
+import { CURRENT_USER_KEY } from "@/lib/queryClient";
 import { usePageTitle } from "@/lib/usePageTitle";
 
+import type { FlashState } from "./LoginPage";
 import { PASSWORD_HINT, PASSWORDS_DIFFER } from "./passwordRules";
 import styles from "./Page.module.css";
 
@@ -32,6 +38,7 @@ export function AccountPage() {
         <ProfileForm user={user} />
         <PasswordForm />
         <OtherDevices />
+        <MyData />
       </div>
     </>
   );
@@ -246,6 +253,99 @@ function OtherDevices() {
       >
         Déconnecter mes autres appareils
       </Button>
+    </section>
+  );
+}
+
+/** The rights of access (download) and erasure (delete the account). */
+function MyData() {
+  const client = useQueryClient();
+  const navigate = useNavigate();
+  const [confirming, setConfirming] = useState(false);
+  const [password, setPassword] = useState("");
+  const [errors, setErrors] = useState<FormErrors>(NO_ERRORS);
+  const remove = useMutation({ mutationFn: deleteAccount });
+
+  function handleDelete(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrors(NO_ERRORS);
+    remove.mutate(password, {
+      onSuccess: () => {
+        client.clear();
+        client.setQueryData(CURRENT_USER_KEY, null);
+        const state: FlashState = { flash: "Votre compte et vos données ont été supprimés." };
+        void navigate("/connexion", { replace: true, state });
+      },
+      onError: (error) => {
+        setPassword("");
+        setErrors(toFormErrors(error, ["password"]));
+      },
+    });
+  }
+
+  return (
+    <section className={styles.section} aria-labelledby="data-title">
+      <h2 id="data-title">Mes données</h2>
+      <p className={styles.intro}>
+        Votre compte, vos inscriptions, votre progression, vos favoris, vos avis et l’historique de
+        votre activité, dans un fichier JSON lisible par d’autres outils.
+      </p>
+      <p>
+        <a href={PERSONAL_DATA_URL} download="mes-donnees.json">
+          Télécharger mes données
+        </a>
+      </p>
+
+      <h3>Supprimer mon compte</h3>
+      <p className={styles.intro}>
+        Votre compte et vos données personnelles seront effacés définitivement. L’historique
+        d’activité est conservé sous forme anonyme, sans lien avec vous, pour les statistiques des
+        cours.
+      </p>
+      {confirming ? (
+        <form onSubmit={handleDelete} noValidate>
+          <FormError errors={errors} />
+          <TextField
+            label="Mot de passe, pour confirmer"
+            type="password"
+            name="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => {
+              setPassword(event.target.value);
+            }}
+            error={errors.fields.password}
+          />
+          <div className={styles.actions}>
+            <Button
+              type="submit"
+              variant="danger"
+              pending={remove.isPending}
+              pendingLabel="Suppression…"
+            >
+              Supprimer définitivement mon compte
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setConfirming(false);
+                setErrors(NO_ERRORS);
+              }}
+            >
+              Annuler
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <Button
+          variant="danger"
+          onClick={() => {
+            setConfirming(true);
+          }}
+        >
+          Supprimer mon compte…
+        </Button>
+      )}
     </section>
   );
 }

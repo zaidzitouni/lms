@@ -33,3 +33,9 @@ export const confirmPasswordReset = (data: PasswordResetConfirm) =>
 export const updateProfile = (changes: ProfileUpdate) => api.patch<CurrentUser>("/me", changes);
 export const changePassword = (data: PasswordChange) => api.put<undefined>("/me/password", data);
 export const logoutOtherDevices = () => api.delete("/me/sessions");
+
+/** Delete the account (the password is asked again). */
+export const deleteAccount = (password: string) => api.delete("/me", { password });
+
+/** A plain link downloads the file: GET requests carry the session cookie. */
+export const PERSONAL_DATA_URL = "/api/me/export";

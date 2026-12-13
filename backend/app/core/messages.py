@@ -126,6 +126,16 @@ LESSON_MEDIA_MISSING: Final = (
     "Ajoutez le fichier de la leçon « {title} » avant de publier le cours."
 )
 
+# --- Activity -------------------------------------------------------------------
+WATCH_NOT_A_VIDEO: Final = "Cette leçon n’est pas une vidéo."
+HEATMAP_NEEDS_VIDEO: Final = "La carte de visionnage concerne une leçon vidéo de durée connue."
+EXPORT_NEEDS_COURSE: Final = "Précisez le cours dont vous voulez exporter l’activité."
+WATCH_IMPLAUSIBLE: Final = "Ce rapport de visionnage n’est pas cohérent avec le temps écoulé."
+DELETE_ACCOUNT_OWNS_COURSES: Final = (
+    "Vous êtes l’auteur de cours : confiez-les à un autre formateur avant de supprimer "
+    "votre compte."
+)
+
 # --- Media files ------------------------------------------------------------------
 MEDIA_NOT_FOUND: Final = "Fichier introuvable."
 LESSON_HAS_NO_MEDIA: Final = "Cette leçon n’a pas encore de fichier."

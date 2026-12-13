@@ -12,7 +12,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Loading } from "@/components/ui/Loading";
 import { nextLessonId } from "@/learning/navigation";
-import { useCourse, useEnrollment } from "@/learning/queries";
+import { useCourse, useEnrollment, useFavorite } from "@/learning/queries";
 import { formatDate } from "@/lib/labels";
 import { loginPathFor } from "@/lib/redirect";
 import { usePageTitle } from "@/lib/usePageTitle";
@@ -50,6 +50,7 @@ export function CoursePage() {
           Par {data.owner.display_name}
           {data.published_at && <> · publié le {formatDate(data.published_at)}</>}
         </p>
+        {data.favorite !== null && <FavoriteButton course={data} />}
       </header>
 
       <aside className={styles.panel} aria-label="Inscription">
@@ -69,6 +70,26 @@ export function CoursePage() {
         </section>
       </div>
     </div>
+  );
+}
+
+/** A toggle: `aria-pressed` tells screen readers whether it is on. */
+function FavoriteButton({ course }: { course: CourseDetail }) {
+  const favorite = useFavorite(course);
+  const on = course.favorite === true;
+  return (
+    <button
+      type="button"
+      className={styles.favorite}
+      aria-pressed={on}
+      disabled={favorite.isPending}
+      onClick={() => {
+        favorite.mutate(!on);
+      }}
+    >
+      <span aria-hidden="true">{on ? "★" : "☆"}</span>{" "}
+      {on ? "Dans vos favoris" : "Ajouter aux favoris"}
+    </button>
   );
 }
 
