@@ -29,8 +29,14 @@ else
 fi
 
 if command -v node >/dev/null; then
+  # React Router 8 needs Node 22.22 or later.
   major=$(node --version | sed 's/^v//' | cut -d. -f1)
-  if [ "$major" -ge 22 ]; then pass "node $(node --version)"; else bad "node $(node --version) is too old: nvm install --lts"; fi
+  minor=$(node --version | sed 's/^v//' | cut -d. -f2)
+  if [ "$major" -gt 22 ] || { [ "$major" -eq 22 ] && [ "$minor" -ge 22 ]; }; then
+    pass "node $(node --version)"
+  else
+    bad "node $(node --version) is too old (need 22.22+): nvm install --lts && nvm alias default node"
+  fi
 else
   bad "node missing: install nvm, then run: nvm install --lts"
 fi

@@ -1,0 +1,515 @@
+\documentclass[11pt,a4paper]{article}
+
+% ------------------------------------------------------------------
+%  Encoding, fonts, layout
+% ------------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm,headheight=14pt]{geometry}
+\usepackage{microtype}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,calc,backgrounds}
+\usepackage{hyperref}
+
+\setlength{\emergencystretch}{3em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\linespread{1.06}
+\setlist{itemsep=0.2em,topsep=0.3em}
+\renewcommand{\arraystretch}{1.25}
+
+% ------------------------------------------------------------------
+%  Colours
+% ------------------------------------------------------------------
+\definecolor{accent}{HTML}{0B6E69}
+\definecolor{codebg}{HTML}{F6F8FA}
+\definecolor{codeframe}{HTML}{D0D7DE}
+\definecolor{kw}{HTML}{8250DF}
+\definecolor{str}{HTML}{0A3069}
+\definecolor{cmt}{HTML}{6E7781}
+\definecolor{num}{HTML}{0550AE}
+\definecolor{notebg}{HTML}{EAF5F4}
+\definecolor{warnbg}{HTML}{FFF4E5}
+\definecolor{warnframe}{HTML}{D9822B}
+
+\hypersetup{colorlinks=true,linkcolor=accent,urlcolor=accent,citecolor=accent}
+
+% ------------------------------------------------------------------
+%  Headings, header/footer
+% ------------------------------------------------------------------
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.7em}
+\titlespacing*{\subsection}{0pt}{1.2em}{0.5em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyfoot[C]{\thepage}
+
+% ------------------------------------------------------------------
+%  Code listings
+% ------------------------------------------------------------------
+\lstdefinelanguage{JSON}{
+  morestring=[b]"
+}
+\lstdefinelanguage{TypeScript}{
+  keywords={const,let,function,return,if,else,export,import,from,type,interface,async,await,
+    new,throw,try,catch,for,of,true,false,null,undefined,extends,readonly,class,as,default},
+  sensitive=true, comment=[l]{//}, morecomment=[s]{/*}{*/},
+  morestring=[b]", morestring=[b]', morestring=[b]`}
+\lstdefinelanguage{Dockerfile}{
+  morekeywords={FROM,AS,RUN,COPY,WORKDIR,ENV,CMD,USER,EXPOSE,ARG,ENTRYPOINT},
+  sensitive=true, morecomment=[l]{\#}, morestring=[b]"
+}
+\lstdefinelanguage{nginx}{
+  morekeywords={server,listen,server_name,location,proxy_pass,proxy_set_header,
+    return,alias,root,ssl_certificate,ssl_certificate_key,client_max_body_size,
+    add_header,include,expires,proxy_read_timeout},
+  sensitive=true, morecomment=[l]{\#}, morestring=[b]"
+}
+\lstdefinelanguage{ini}{
+  morecomment=[l]{\#}, morecomment=[l]{;}, morestring=[b]",
+  moredelim=[s][\color{kw}\bfseries]{[}{]}
+}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{kw}\bfseries,
+  stringstyle=\color{str},
+  commentstyle=\color{cmt}\itshape,
+  numberstyle=\tiny\color{cmt},
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{codeframe}, framerule=0.4pt,
+  framesep=4pt, xleftmargin=6pt, xrightmargin=6pt,
+  aboveskip=0.8em, belowskip=0.6em,
+  columns=fullflexible, keepspaces=true,
+  breaklines=true, breakatwhitespace=true,
+  postbreak=\mbox{\textcolor{cmt}{$\hookrightarrow$}\space},
+  showstringspaces=false, tabsize=4, upquote=true,
+  captionpos=b,
+  % UTF-8 French characters inside listings (listings is byte-oriented)
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {ë}{{\"e}}1 {à}{{\`a}}1
+           {â}{{\^a}}1 {ç}{{\c{c}}}1 {î}{{\^i}}1 {ï}{{\"i}}1 {ô}{{\^o}}1
+           {ù}{{\`u}}1 {û}{{\^u}}1 {É}{{\'E}}1 {À}{{\`A}}1 {’}{{'}}1
+           {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1 {…}{{...}}1
+           {—}{{--}}1 {→}{{$\rightarrow$}}1
+}
+\lstdefinestyle{py}{language=Python,
+  morekeywords={async,await,self,None,True,False,yield,with,as},
+  emph={FastAPI,APIRouter,Depends,HTTPException,Annotated,BaseModel,Field,
+    Query,Request,UploadFile,BackgroundTasks,status},
+  emphstyle=\color{num}}
+\lstdefinestyle{ts}{language=TypeScript}
+\lstdefinestyle{sh}{language=bash,morekeywords={uv,pip,fastapi,sudo,git,docker,gcloud,alembic,pytest}}
+\lstdefinestyle{html}{language=HTML,morekeywords={block,endblock,extends,for,endfor,if,else,endif,url_for}}
+
+% ------------------------------------------------------------------
+%  Call-out boxes
+% ------------------------------------------------------------------
+\newtcolorbox{keyidea}[1][Key idea]{enhanced,breakable,colback=notebg,
+  colframe=accent,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  fonttitle=\bfseries\small,title={#1}}
+\newtcolorbox{pitfall}[1][Pitfall]{enhanced,breakable,colback=warnbg,
+  colframe=warnframe,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  fonttitle=\bfseries\small,title={#1}}
+
+% inline code: allow line breaks after underscores in long identifiers
+\newcommand{\codeunderscore}{\textunderscore\allowbreak}
+\newcommand{\code}[1]{\texorpdfstring{{\let\_\codeunderscore\texttt{#1}}}{#1}}
+\newcommand{\file}[1]{\texorpdfstring{{\let\_\codeunderscore\texttt{\color{accent}#1}}}{#1}}
+
+% ------------------------------------------------------------------
+%  TikZ styles shared by all report parts
+% ------------------------------------------------------------------
+\tikzset{
+  box/.style={draw=accent, fill=notebg, rounded corners=2pt, thick,
+    minimum height=9mm, minimum width=26mm, align=center, font=\small},
+  store/.style={draw=accent, fill=white, thick, cylinder, shape border rotate=90,
+    aspect=0.25, minimum height=12mm, minimum width=20mm, align=center, font=\small},
+  ext/.style={draw=cmt, dashed, rounded corners=2pt, minimum height=9mm,
+    minimum width=26mm, align=center, font=\small},
+  flow/.style={-{Stealth[length=2.2mm]}, thick, draw=black!70},
+  lbl/.style={font=\scriptsize, fill=white, inner sep=1pt},
+  group/.style={draw=codeframe, rounded corners=4pt, inner sep=3mm},
+}
+\newcommand{\reportpart}[2]{%
+  \fancyhead[L]{\small LMS \& Recommender Systems --- Technical Report}%
+  \fancyhead[R]{\small Part #1 of 9}%
+  \title{\color{accent}\bfseries LMS with Recommender Systems\\[0.3em]
+    \Large Technical Report --- Part #1: #2}%
+  \author{Project Technical Report}%
+}
+\reportpart{5}{Frontend Foundations}
+\date{Version 0.1 --- Step 5 (React foundations)}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\begin{abstract}
+\noindent This part documents the foundations of the web interface. Step~5 creates a React~19 application in TypeScript, built with Vite, that talks to the FastAPI backend through a development proxy. The part explains the model behind React for readers coming from backend development, then each layer of the frontend: routing with French addresses, server data held in a shared cache, an API client that implements the CSRF protocol of Part~3 in the browser, forms whose validation messages come from the server in French, styles scoped with CSS Modules, and accessibility features built into the components. It closes with the test strategy, which includes a scripted session in a real browser, and with the defects that strategy revealed. The learner pages (catalogue, course, lesson player) build on these foundations in step~6.
+\end{abstract}
+
+\setcounter{tocdepth}{2}
+\tableofcontents
+\newpage
+
+% ==================================================================
+\section{Scope of Step 5}
+% ==================================================================
+
+The original interface was a single React component of about one hundred lines holding fourteen pieces of state. Its login token lived in a JavaScript variable, so reloading the page logged the user out. The interface had no addresses: the browser's back button, bookmarks and shared links could not reach any page but the first. There was no registration page and no type checking beyond a single compile step, and one test covered a helper function.
+
+Step~5 lays foundations that the following steps extend rather than rewrite:
+
+\begin{itemize}
+  \item a toolchain: Vite, React~19, TypeScript~6, ESLint with type-aware rules, Prettier, and Vitest with Testing Library;
+  \item a development setup where browser, React and FastAPI share one origin, so the session cookie and the CSRF protection of Part~3 work unchanged;
+  \item routing with readable French addresses and guards for pages that need a session;
+  \item a shared cache of server data, and one API client for every request;
+  \item a set of accessible form components;
+  \item the account pages: login, registration, forgotten password, new password from the e-mailed link, and ``my account'' (profile, password, other devices).
+\end{itemize}
+
+\subsection{Toolchain and versions}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}llX@{}}
+\toprule
+\textbf{Tool} & \textbf{Version} & \textbf{Role} \\
+\midrule
+Node.js & 22.22+ & Runs the development tools (minimum required by React Router~8) \\
+Vite & 8 & Development server with instant reload; production bundler \\
+React, React DOM & 19.3 & Component library and its browser renderer \\
+React Router & 8 & Addresses, navigation, layout routes \\
+TanStack Query & 5 & Cache of server data, loading and error states \\
+TypeScript & 6.0 & Static types (checked by \code{tsc}, removed by Vite) \\
+ESLint, typescript-eslint & 10, 8 & \code{strictTypeChecked} rules and the rules of React hooks \\
+Prettier & 3 & Formatting \\
+Vitest, Testing Library, jsdom & 5, 16, 31 & Tests in a simulated browser \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+TypeScript~7, the compiler rewritten in Go, was released shortly before this step, but typescript-eslint supported TypeScript only up to version~6.0 at that time. The project therefore pins TypeScript to~6.0, the last release of the JavaScript compiler, and can move to version~7 once the linter supports it. React Router~8 removed the \code{react-router-dom} package of earlier versions; imports come from \code{react-router}, and from \code{react-router/dom} for the browser-specific \code{RouterProvider}.
+
+% ==================================================================
+\section{Development Architecture}
+% ==================================================================
+
+\begin{center}
+\begin{tikzpicture}[node distance=10mm and 34mm, every node/.append style={}]
+\node[box, minimum width=28mm] (browser) {Browser\\\scriptsize Windows};
+\node[box, right=of browser, minimum width=32mm] (vite) {Vite dev server\\\scriptsize localhost:5173, WSL};
+\node[box, right=of vite, minimum width=32mm] (api) {FastAPI\\\scriptsize localhost:8000, WSL};
+\draw[flow] (browser) -- node[lbl,above]{pages, JS, CSS} (vite);
+\draw[flow] (vite) -- node[lbl,above]{\code{/api/*}} node[lbl,below]{proxied} (api);
+\node[lbl, below=4mm of vite, text width=60mm, align=center] {one origin for the browser: \code{http://localhost:5173}};
+\end{tikzpicture}
+\end{center}
+
+During development the browser loads everything from Vite on port~5173. Vite serves the application's modules and forwards every request whose path starts with \code{/api} to FastAPI on port~8000 (\code{server.proxy} in \file{vite.config.ts}). For the browser, pages and API therefore have the same \emph{origin}: the scheme, host and port that the browser's security rules compare.
+
+The proxy removes three problems at once:
+\begin{itemize}
+  \item \textbf{Cookies}: the session cookie is first-party, \code{SameSite=Lax} applies as intended, and no third-party cookie policy can block it;
+  \item \textbf{CORS}: same-origin requests need no cross-origin permission, so the API needs no CORS configuration;
+  \item \textbf{the Origin check}: the browser sends \code{Origin: http://localhost:5173}, exactly the \code{FRONTEND\_URL} that the CSRF dependency of Part~3 accepts.
+\end{itemize}
+
+In production the same property holds without Vite: \code{npm run build} produces static files that the reverse proxy serves next to the API under one domain (Part~9). The application code does not change between the two setups, since it only ever requests relative paths such as \code{/api/me}. The port is fixed (\code{strictPort}): if 5173 were busy, Vite would otherwise silently choose another port, and the Origin check would then reject every change.
+
+% ==================================================================
+\section{React for Backend Developers}
+% ==================================================================
+
+\subsection{Components and JSX}
+
+A React \textbf{component} is a function that receives inputs, called \emph{props}, and returns a description of the interface in \textbf{JSX}, an HTML-like syntax inside TypeScript:
+
+\begin{lstlisting}[style=ts]
+function Greeting({ name }: { name: string }) {
+  return <h1>Bonjour, {name}</h1>;     // {...} inserts a TypeScript value
+}
+// used as <Greeting name="Léa" />, like an HTML element
+\end{lstlisting}
+
+The function does not modify the page. It \emph{describes} what the page should contain. React compares this description with the previous one and applies the minimal changes to the browser's document. For a backend developer the closest analogy is a template rendered on every change, except that only the differences reach the screen.
+
+\subsection{State and the render cycle}
+
+Data that changes while the page is open is \textbf{state}, declared with the \code{useState} hook:
+
+\begin{lstlisting}[style=ts]
+const [email, setEmail] = useState("");
+<input value={email} onChange={(event) => setEmail(event.target.value)} />
+\end{lstlisting}
+
+Calling \code{setEmail} does not change the variable in place. It asks React to call the component again; during that new call \code{useState} returns the new value, and the input displays it. This is a \emph{controlled input}: React state is the only truth about the form, so submitting the form simply sends the state. Every form of the application follows this pattern.
+
+\begin{keyidea}[UI as a function of state]
+Code never edits the page directly (no ``find this element and change its text''). It changes state, and the page is recomputed from it. Most user-interface bugs of the imperative style, such as a counter updated in one place but not another, cannot occur when every visible value derives from one source.
+\end{keyidea}
+
+\subsection{Hooks and effects}
+
+Functions whose names start with \code{use} are \textbf{hooks}. React identifies them by their call order, so they must be called unconditionally at the top of a component, never inside a condition; ESLint's \code{react-hooks} rules enforce this. \code{useEffect} runs code \emph{after} the page has been updated, for actions outside React's description of the page: setting the browser tab's title, or moving keyboard focus.
+
+In development, \code{<StrictMode>} deliberately mounts components twice and runs their effects twice, to expose effects that assume they run once. Section~\ref{sec:defects} describes a defect of exactly that kind, found and fixed during this step.
+
+\subsection{Project structure}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Path (under \file{frontend/src})} & \textbf{Content} \\
+\midrule
+\file{main.tsx} & Entry point: mounts the providers and the router into \code{<div id="root">} \\
+\file{router.tsx} & Address-to-page map \\
+\file{api/} & \file{client.ts} (all HTTP), \file{account.ts} (endpoints), \file{types.ts} (response shapes) \\
+\file{auth/} & \file{session.ts} (current user, login, logout\ldots), \file{guards.tsx} (route guards) \\
+\file{components/ui/} & Button, Field, Alert, FormError, Loading \\
+\file{components/layout/} & Header, main area, footer, skip link, focus and scroll management \\
+\file{pages/} & One component per page, and a shared stylesheet \\
+\file{lib/} & Query cache setup, form errors, safe redirects, French labels, page titles \\
+\file{styles/global.css} & Design tokens and reset \\
+\file{test/} & Test setup, fake API, rendering helper \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Imports use the alias \code{@/} for \file{src/}, so a file names \code{@/api/client} wherever it sits, instead of a chain of \code{../}.
+
+% ==================================================================
+\section{Routing}
+% ==================================================================
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lXl@{}}
+\toprule
+\textbf{Address} & \textbf{Page} & \textbf{Guard} \\
+\midrule
+\code{/} & Home & --- \\
+\code{/connexion} & Login & visitors only \\
+\code{/inscription} & Registration & visitors only \\
+\code{/mot-de-passe-oublie} & Reset request & --- \\
+\code{/reinitialiser-mot-de-passe?token=\ldots} & New password (link from the e-mail) & --- \\
+\code{/mon-compte} & My account & logged in \\
+any other & Page not found & --- \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Addresses are visible to users, so they are in French. Code, component names and API paths stay in English. The reset address must equal \code{RESET\_PASSWORD\_PATH} in the backend's notification service, and a comment in each file names the other.
+
+\paragraph{Layout route.} The routes are children of a route without a path whose element is \code{Layout}: it draws the header and footer and places the matching page where it renders \code{<Outlet />}. Links use \code{<Link to="\ldots">}, which changes the address and the page \emph{without reloading}. Only the new page is drawn, the cached data is kept, and the transition is immediate.
+
+\paragraph{Guards.} \code{RequireAuth} sends a visitor to the login page with the requested address in the query string (\code{/connexion?suite=\%2Fmon-compte}) and lets a logged-in user through; an optional role list prepares the instructor and administrator pages of step~8. \code{RequireGuest} sends an already logged-in user away from the login and registration pages, to the address in \code{suite}. Guards improve the experience but provide no protection: the API checks the session and role on every request, whatever the browser displays.
+
+\begin{pitfall}[Open redirects]
+The \code{suite} parameter comes from the address bar, so anyone can send a link such as \code{/connexion?suite=https://evil.example}. Following it after login would deliver the user, freshly authenticated and trusting, to a look-alike site. \code{safeNextPath} accepts only paths of this site: the value must start with \code{/} but not \code{//} or \code{/\textbackslash} (which browsers read as another host), and must contain no control characters, which browsers silently remove from addresses. Anything else falls back to the home page. Nine cases, including \code{javascript:} addresses, are tested.
+\end{pitfall}
+
+% ==================================================================
+\section{Server Data: TanStack Query}
+% ==================================================================
+
+Several components need the answer to ``who is logged in?'': the header, the home page and the guards. If each fetched \code{/api/me} on its own, the page would send three requests and could show three different answers during a login. TanStack Query keeps server answers in a \textbf{cache} keyed by name. \code{useQuery} reads an entry, fetching it once however many components ask, and every reader re-renders when the entry changes. \code{useMutation} wraps requests that change something, and exposes their pending, success and error states to the page.
+
+\paragraph{The current user.} \file{auth/session.ts} exposes \code{useCurrentUser()}, whose \code{user} is \code{undefined} while the first answer loads, \code{null} for a visitor (the API's 401 is translated into ``nobody'', not treated as an error) and the user object otherwise. Logging in, registering and editing the profile \emph{write} the user returned by the API into the cache instead of fetching it again, so the header changes at the same moment as the page.
+
+\paragraph{Changing identity.} On login, every cached entry except the user is removed, and on logout the whole cache is cleared. Data cached for one person, such as the ``enrolled'' flags of the catalogue in step~6, is then never shown to the next person using the same browser.
+
+\paragraph{Expired sessions.} The cache's global error handlers watch every query and mutation. Any 401 response, from a session expired on the server or revoked by a password change on another device, sets the user to \code{null}. The header switches to ``Se connecter'' and the guard of the current page redirects to the login page, which brings the user back afterwards.
+
+\paragraph{Retries.} Failed requests are retried twice, but only when a new attempt may succeed: network failures and 5xx responses. A 4xx answer such as ``not found'' or ``forbidden'' will not change, so it is shown at once. Mutations are never retried automatically, since repeating a change is the user's decision.
+
+% ==================================================================
+\section{The API Client}
+% ==================================================================
+
+Every request goes through \file{api/client.ts}. Pages never call \code{fetch} directly, which keeps one implementation of the protocol rules described in Part~3.
+
+\subsection{CSRF in the browser}
+
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=-0.8cm,
+  actor/.style={draw=accent, fill=notebg, thick, rounded corners=2pt, minimum width=26mm,
+    minimum height=7mm, font=\small},
+  msg/.style={-{Stealth[length=2mm]}, thick, draw=black!70},
+  note/.style={font=\scriptsize, fill=white, inner sep=1pt}]
+\node[actor] (c) at (0,0) {API client};
+\node[actor] (s) at (11,0) {FastAPI};
+\foreach \x in {0,11} \draw[codeframe, thick, dashed] (\x,0.6) -- (\x,6.6);
+\node[note, right] at (0.1,1.2) {cookie \code{lms\_csrf} absent?};
+\draw[msg] (0,1.9) -- node[note,above]{GET /api/auth/csrf (shared by concurrent calls)} (11,1.9);
+\draw[msg] (11,2.8) -- node[note,above]{Set-Cookie: lms\_csrf=T} (0,2.8);
+\draw[msg] (0,3.9) -- node[note,above]{PATCH /api/me \quad header X-CSRF-Token: T \quad (+ cookies)} (11,3.9);
+\draw[msg] (11,4.8) -- node[note,above]{403 csrf\_failed (token rotated in another tab)} (0,4.8);
+\draw[msg] (0,5.9) -- node[note,above]{new token, same request, once} (11,5.9);
+\end{tikzpicture}
+\end{center}
+
+Requests that change something (POST, PUT, PATCH, DELETE) carry the value of the readable \code{lms\_csrf} cookie in the \code{X-CSRF-Token} header. If no cookie exists yet, the client first requests a token. Several requests starting together share one pending token request instead of firing one each. The backend rotates the token on login and logout, so a tab may hold a stale value after the user logged in or out in another tab; the client then receives \code{csrf\_failed}, obtains a fresh token and repeats the request exactly once. \code{GET} requests carry no token, since they must never change anything.
+
+\subsection{One error model}
+
+Every failure becomes an \code{ApiError} carrying the HTTP status, the stable \code{code} and the French \code{message}, with the per-field errors of a 422 response. Two failures produce no backend error body and are written in French by the client itself:
+\begin{itemize}
+  \item the network is down or the server unreachable: \emph{``Impossible de joindre le serveur. Vérifiez votre connexion puis réessayez.''} (status~0);
+  \item a response that is not one of the API's error bodies, typically the proxy's 502 page when FastAPI is not running: \emph{``Le serveur ne répond pas correctement\ldots''}.
+\end{itemize}
+
+\begin{lstlisting}[style=ts]
+export const api = {
+  get: <T>(path: string, signal?: AbortSignal) =>
+    request("GET", path, { signal }) as Promise<T>,
+  patch: <T>(path: string, body?: unknown) =>
+    request("PATCH", path, { body }) as Promise<T>,
+  // post, put, delete: same shape
+};
+export const updateProfile = (changes: ProfileUpdate) =>
+  api.patch<CurrentUser>("/me", changes);
+\end{lstlisting}
+
+The type parameter states what an endpoint returns, mirroring the backend's response schemas in \file{api/types.ts}. It is a promise made by the backend, not a run-time check. Generating these types from the OpenAPI document is a possible later improvement; for the small surface of this step, hand-written types remain readable.
+
+% ==================================================================
+\section{Forms}
+% ==================================================================
+
+\subsection{The server as the single source of rules}
+
+The password rules (ten characters, a letter and a digit, not derived from the e-mail address), the e-mail syntax and the length limits are enforced by the backend's Pydantic schemas, with French messages (Part~2). Repeating them in TypeScript would create two versions of each rule, bound to drift apart. The forms therefore send what the user typed and display the server's answer:
+
+\begin{itemize}
+  \item forms carry \code{noValidate}, which disables the browser's built-in validation bubbles. Those bubbles speak the browser's language, which may not be French, and apply rules of their own;
+  \item \code{toFormErrors} places each field error from a 422 response under its field and summarises with ``Certains champs sont à corriger.'' Errors about fields the form does not show, such as an invalid reset token, and non-validation errors such as wrong credentials or rate limiting, appear as the form's general message;
+  \item hints shown \emph{before} typing describe the rules, to help users; they do not enforce them.
+\end{itemize}
+
+The only rule checked in the browser is that the two copies of a new password are identical. The server never receives the confirmation, so it cannot check it, and the request is not sent while they differ.
+
+\subsection{Behaviour during and after submission}
+
+While a request is pending, the submit button is disabled and its label says what is happening (``Connexion\ldots''), which prevents double submissions. After a failed login, the password field is emptied. After a successful profile update, the form shows the values \emph{as stored}: the server collapses spaces and removes duplicate interests regardless of case, so ``Python, Données, python'' becomes ``Python, Données'', and the user sees exactly what will be used by the recommenders.
+
+The password reset pages preserve the enumeration resistance of Part~3: the request page displays the server's message, which is the same whether or not the address has an account. The new-password page reads the token from the address, reports a missing token without sending anything, and after success returns to the login page with a confirmation passed through the navigation state.
+
+% ==================================================================
+\section{Styles}
+% ==================================================================
+
+Each component has a stylesheet named \code{*.module.css}. Imported into TypeScript, it is an object mapping the class names written in the file to unique names generated at build time:
+
+\begin{lstlisting}[style=ts]
+import styles from "./Button.module.css";
+<button className={styles.primary}>...</button>   // class="_primary_x7f2a" in the page
+\end{lstlisting}
+
+Two components can therefore both define \code{.title} without affecting each other, and deleting a component deletes its styles with no risk of orphan rules elsewhere. Values shared across components (colours, spacing, radii, the content width) are CSS custom properties defined once in \file{styles/global.css}, which also holds a minimal reset, a single visible focus style and a reduced-motion rule. No styling library is needed at this size, and the result is plain CSS that any browser tool can inspect.
+
+% ==================================================================
+\section{Accessibility}
+% ==================================================================
+
+Accessibility is built into the shared components, so every page inherits it:
+
+\begin{itemize}
+  \item \textbf{Labels.} \code{TextField} and \code{SelectField} generate an identifier with \code{useId}, link the \code{<label>} to the control, and link hints and errors through \code{aria-describedby}; an error also sets \code{aria-invalid}. A screen reader announces ``Mot de passe, invalide, Le mot de passe doit contenir au moins une lettre et un chiffre''. Tests query fields by their visible label, which fails if this wiring breaks.
+  \item \textbf{Announcements.} Errors use \code{role="alert"} (announced immediately) and confirmations \code{role="status"} (announced politely). After a failed submission, focus moves to the error message.
+  \item \textbf{Navigation.} The first Tab stop is ``Aller au contenu'', which skips the header. Because a single-page application changes content without loading a page, the browser does not reset focus; the layout moves focus to the main area after each navigation, as a page load would, and React Router's \code{ScrollRestoration} resets or restores the scroll position.
+  \item \textbf{Titles and language.} Each page sets the tab title (``Connexion · Apprendre''), which screen readers announce after navigation, and the document declares \code{lang="fr"}, so speech synthesis uses French pronunciation.
+  \item \textbf{Touch.} Buttons and inputs are at least 2.75~rem high, and the layout adapts to a 390-pixel-wide phone screen.
+\end{itemize}
+
+% ==================================================================
+\section{Testing}
+% ==================================================================
+
+\subsection{Component tests}
+
+Vitest runs the tests in jsdom, a simulated browser document. Testing Library renders the \emph{whole application} at a given address, with the real router, cache and layout, and the tests act as a user would: they find fields by label and buttons by their accessible name, type, click, and read what appears. A fake \code{fetch} answers as the API would, records each request with its headers and body, and can set cookies. The pages therefore run their real code, including the CSRF logic, without a server. Rendering happens inside \code{<StrictMode>}, as in the application, so effects run twice in tests too.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lcX@{}}
+\toprule
+\textbf{File} & \textbf{Tests} & \textbf{What it establishes} \\
+\midrule
+\file{api/client.test.ts} & 7 & No token on GET; token fetched once then reused; one token request shared by concurrent calls; single retry after rotation; error bodies with field errors; French messages for network failure and proxy errors \\
+\file{lib/lib.test.ts} & 14 & Nine redirect cases including other hosts, backslashes, control characters and \code{javascript:}; return links; error placement and summary; French dates \\
+\file{pages/pages.test.tsx} & 14 & Header for visitors and users; logout; not-found page; redirection to login and back; foreign redirect ignored; French login error with focus and cleared password; local confirmation check without request; server errors under fields; neutral reset message; new password and return to login; missing token; profile saved, normalised and reflected in the header; expired session back to login; focus after navigation but not on first load \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{A session in a real browser}
+
+Simulated documents do not apply real cookie rules, proxies or layout. The step was therefore also checked in Google Chrome driven by Playwright against the real stack: FastAPI with its development database, the Vite development server, and a local SMTP server catching the e-mails. The scripted session:
+\begin{enumerate}
+  \item opened \code{/mon-compte} as a visitor and was sent to \code{/connexion?suite=\%2Fmon-compte};
+  \item registered with a password without digits and received, under the field, the backend's ``Le mot de passe doit contenir au moins une lettre et un chiffre.'';
+  \item registered correctly and was greeted by name;
+  \item changed level and interests and saw the normalised values;
+  \item logged out, then received ``Adresse e-mail ou mot de passe incorrect.'' for a wrong password;
+  \item requested a reset, read the link in the captured e-mail, set a new password and logged in with it;
+  \item reused the same link and received the expired-link message;
+  \item checked that the session cookie is \code{HttpOnly} and that page scripts can read only \code{lms\_csrf};
+  \item checked the first Tab stop, the not-found page and the layout on a phone-sized screen.
+\end{enumerate}
+
+\subsection{Defects found}
+\label{sec:defects}
+
+The two levels of testing found three defects, all fixed before delivery:
+
+\begin{itemize}
+  \item \textbf{Lost confirmation.} The profile form was keyed on the saved profile so that React would rebuild it from fresh values. Saving changed the key, so React discarded the form, and with it the ``Profil enregistré.'' message, at the very moment it should appear. A component test caught it. The form now keeps its state and refills its fields from the server's answer.
+  \item \textbf{Focus on first load.} The layout skipped its focus effect on the ``first run''. In development, StrictMode runs effects twice, so the second run moved focus to the main area on page load and the skip link was no longer the first Tab stop. The browser session caught it. The effect now compares the address with the previous one, which is correct however many times it runs, and a test rendered in StrictMode fails on the old version.
+  \item \textbf{Hidden header.} Focusing the main area made the browser scroll it into view, which on a phone pushed the header off screen after a redirect. Focus now uses \code{preventScroll}, and scroll positions are managed by \code{ScrollRestoration}.
+\end{itemize}
+
+All checks run from the Makefile: \code{make web-lint} (TypeScript, ESLint with \code{strictTypeChecked}, Prettier) and \code{make web-test}; \code{make check-all} adds the backend's checks.
+
+% ==================================================================
+\section{Compared with the Original}
+% ==================================================================
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+\textbf{Aspect} & \textbf{Original} & \textbf{Rebuilt} \\
+\midrule
+Session & Bearer token in a JavaScript variable; lost on reload & HttpOnly cookie, invisible to scripts; survives reloads; CSRF header \\
+Navigation & One component switching views; no addresses & French addresses, back button, bookmarks, guards with safe return \\
+Server data & State variables refreshed by hand & Shared cache; one request per resource; 401 handled globally \\
+Errors & \code{detail} or ``Erreur 500'' & French server messages placed under fields; French messages for network and proxy failures \\
+Accounts & Login only & Registration, reset by e-mail, profile, password, other devices \\
+Accessibility & Few labels & Labelled fields, described errors, focus management, skip link, page titles \\
+Quality checks & \code{tsc} only; one test & Strict type-aware linting, formatting, 35 tests, real-browser session \\
+Styles & Global stylesheets & CSS Modules and shared design tokens \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Step~6 adds the learner's pages on these foundations: the catalogue with search and filters, course pages, enrolment, the lesson reader with the video player and PDF viewer fed by the signed links of Part~4, and progress tracking.
+
+\end{document}

@@ -1,0 +1,130 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.skipLink {
+  position: absolute;
+  left: var(--space-4);
+  top: -3rem;
+  z-index: 10;
+  padding: var(--space-2) var(--space-4);
+  color: #fff;
+  background: var(--color-primary);
+  border-radius: var(--radius);
+}
+
+.skipLink:focus {
+  top: var(--space-2);
+}
+
+.header {
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.headerInner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-8);
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: var(--space-3) var(--space-4);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.logo {
+  width: 1.75rem;
+  height: 1.75rem;
+  background: url("/favicon.svg") center / contain no-repeat;
+}
+
+.nav,
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.nav {
+  flex: 1;
+}
+
+.navLink {
+  color: var(--color-text-muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.navLink:hover {
+  color: var(--color-primary);
+}
+
+.active {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.4em;
+  text-decoration-thickness: 2px;
+}
+
+.linkButton {
+  padding: 0;
+  color: var(--color-text-muted);
+  font-weight: 600;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.linkButton:hover {
+  color: var(--color-danger);
+}
+
+.cta {
+  padding: var(--space-2) var(--space-4);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  background: var(--color-primary);
+  border-radius: var(--radius);
+}
+
+.cta:hover {
+  color: #fff;
+  background: var(--color-primary-hover);
+}
+
+.main {
+  flex: 1;
+  width: 100%;
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-4) var(--space-12);
+}
+
+.main:focus {
+  outline: none; /* focused by code after navigation, not by the user */
+}
+
+.footer {
+  padding: var(--space-6) var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-align: center;
+  border-top: 1px solid var(--color-border);
+}
+
+.footer p {
+  margin: 0;
+}

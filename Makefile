@@ -3,9 +3,11 @@
 
 .DEFAULT_GOAL := help
 .PHONY: help doctor up down ps logs storage-setup storage-check reset-data \
-        install api migrate migration admin seed media-cleanup db-shell test lint format check
+        install api migrate migration admin seed media-cleanup db-shell test lint format check \
+        web-install web web-build web-test web-lint web-format check-all
 
 BACKEND := cd backend &&
+FRONTEND := cd frontend &&
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-15s %s\n", $$1, $$2}'
@@ -72,3 +74,25 @@ format: ## Auto-format and auto-fix the backend code
 	$(BACKEND) uv run ruff format . && uv run ruff check --fix .
 
 check: lint test ## Everything CI would run
+
+# --- Frontend (React) ------------------------------------------------------------
+
+web-install: ## Install the exact frontend dependencies from package-lock.json
+	$(FRONTEND) npm ci
+
+web: ## Run the React app on http://localhost:5173 (needs `make api` too)
+	$(FRONTEND) npm run dev
+
+web-build: ## Production build of the React app into frontend/dist
+	$(FRONTEND) npm run build
+
+web-test: ## Run the frontend tests
+	$(FRONTEND) npm test
+
+web-lint: ## Static checks: TypeScript, ESLint, Prettier
+	$(FRONTEND) npm run typecheck && npm run lint && npm run format:check
+
+web-format: ## Auto-format the frontend code
+	$(FRONTEND) npm run format
+
+check-all: check web-lint web-test ## Backend and frontend checks

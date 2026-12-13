@@ -1,0 +1,6 @@
+{
+  // Two programs with different environments: the browser app and the
+  // Node-side configuration files. `tsc -b` checks both.
+  "files": [],
+  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.node.json" }]
+}

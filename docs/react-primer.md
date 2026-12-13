@@ -1,0 +1,159 @@
+# React in this project, from zero
+
+This guide explains the frontend (`frontend/`) for someone who has never
+used React. Each idea points to a real file you can open next to it.
+
+## 1. What runs where
+
+```
+Windows browser ──> http://localhost:5173  (Vite dev server, in WSL)
+                       │  pages, JavaScript, CSS
+                       └─ /api/...  forwarded to  http://localhost:8000 (FastAPI)
+```
+
+- **Vite** serves the app during development and rebuilds it instantly when
+  you save a file (*hot reload*: the page updates without losing its state).
+  `npm run build` produces plain static files in `frontend/dist/`.
+- **The proxy** (`vite.config.ts`, `server.proxy`) forwards every `/api`
+  request to FastAPI. For the browser, pages and API come from the *same
+  origin*, so the session cookie is sent normally and no CORS is needed.
+- **TypeScript** is JavaScript with types. `npm run typecheck` checks them;
+  the browser never sees TypeScript (Vite strips the types).
+
+## 2. Components: functions that return UI
+
+A React **component** is a function that returns what to display, written in
+**JSX**: HTML-like syntax inside TypeScript.
+
+```tsx
+function Greeting({ name }: { name: string }) {
+  return <h1>Bonjour, {name}</h1>;   // {...} inserts a TypeScript value
+}
+// used as: <Greeting name="Léa" />
+```
+
+- The inputs (`name`) are **props**, passed like HTML attributes.
+- Names of components start with a capital letter; `<h1>` is HTML,
+  `<Greeting>` is ours.
+- JSX uses `className` instead of `class`, and `htmlFor` instead of `for`.
+
+Example: `src/components/ui/Button.tsx` is a button that knows how to look
+"busy" while a request is running.
+
+## 3. State: values that change over time
+
+React draws the screen *from data*. When data changes, you don't edit the
+page yourself: you change the data, and React redraws what depends on it.
+
+```tsx
+const [email, setEmail] = useState("");          // current value + setter
+<input value={email} onChange={(e) => setEmail(e.target.value)} />
+```
+
+Every keystroke calls `setEmail`, React re-runs the component with the new
+value, and the input shows it. This is a **controlled input**: the state is
+the single truth, so submitting the form just sends the state.
+See `src/pages/LoginPage.tsx`.
+
+Functions whose name starts with `use` (`useState`, `useEffect`, ...) are
+**hooks**. Rule: call them at the top of a component, never inside `if`.
+
+## 4. Effects: doing something after drawing
+
+`useEffect(fn, [deps])` runs `fn` after React has updated the page, and again
+whenever a value in `deps` changes. Used here to set the tab title
+(`src/lib/usePageTitle.ts`) and to move keyboard focus after navigation
+(`src/components/layout/Layout.tsx`).
+
+In development, `<StrictMode>` (in `src/main.tsx`) runs effects **twice** on
+purpose, to reveal code that breaks when that happens. The focus logic in
+`Layout.tsx` is written to survive it, and a test checks it.
+
+## 5. Pages and addresses: React Router
+
+`src/router.tsx` maps addresses to components:
+
+| Address | Page |
+|---|---|
+| `/` | `HomePage` |
+| `/connexion` | `LoginPage` |
+| `/inscription` | `RegisterPage` |
+| `/mot-de-passe-oublie` | `ForgotPasswordPage` |
+| `/reinitialiser-mot-de-passe?token=…` | `ResetPasswordPage` (link from the e-mail) |
+| `/mon-compte` | `AccountPage` (logged-in users only) |
+| anything else | `NotFoundPage` |
+
+`Layout` draws the header and footer and shows the current page where it
+places `<Outlet />`. Use `<Link to="/connexion">` for internal links: it
+changes the page *without reloading*, which is what makes the app fast.
+
+`RequireAuth` and `RequireGuest` (`src/auth/guards.tsx`) send visitors to the
+login page (and back afterwards, via `?suite=`). They are for comfort only:
+**the API enforces security** on every request.
+
+## 6. Data from the server: TanStack Query
+
+Asking the API "who is logged in?" from several components should not send
+several requests, and every component should see the same answer.
+TanStack Query keeps server answers in a shared **cache**:
+
+```tsx
+const { user } = useCurrentUser();   // src/auth/session.ts
+// undefined: still loading · null: visitor · object: logged in
+```
+
+- `useQuery` *reads* (GET) and caches; `useMutation` *changes* (POST, PUT…).
+- Logging in writes the returned user into the cache: the header, the home
+  page and the guards all update at once.
+- Any `401` answer anywhere clears the user (`src/lib/queryClient.ts`), so an
+  expired session sends you back to the login page.
+
+## 7. Talking to the API
+
+All requests go through `src/api/client.ts`:
+
+- it adds the **CSRF header**: the value of the `lms_csrf` cookie, repeated
+  in `X-CSRF-Token` (see Part 3 of the report for why);
+- it turns error answers into an `ApiError` carrying the **French message**
+  from the server, the stable `code`, and the per-field errors of a 422.
+
+Forms show those messages as they are (`src/lib/formErrors.ts`): the backend
+is the single source of validation rules, so the frontend never duplicates
+them, and they are always in French. The only rule checked in the browser is
+"both passwords are identical", which the server never sees.
+
+## 8. Styles: CSS Modules
+
+Each component has a `Something.module.css` file:
+
+```tsx
+import styles from "./Button.module.css";
+<button className={styles.primary}>…</button>
+```
+
+Vite renames `.primary` to something unique like `_primary_x7f2a`, so two
+components can both have a `.title` class without clashing. Shared colours
+and spacing are CSS variables in `src/styles/global.css` (`var(--color-primary)`).
+
+## 9. Accessibility, built in
+
+- Every input has a real `<label>`; hints and errors are linked to it with
+  `aria-describedby`, so screen readers read them (`src/components/ui/Field.tsx`).
+- After a failed submit, focus moves to the error message (`FormError.tsx`).
+- "Aller au contenu" is the first thing the Tab key reaches.
+- After each navigation, focus moves to the main area, as a page load would.
+
+## 10. Everyday commands
+
+```sh
+make web-install   # once, and after package.json changes (npm ci)
+make api           # terminal 1: FastAPI on :8000
+make web           # terminal 2: React on http://localhost:5173
+make web-test      # tests (Vitest + Testing Library, in a simulated browser)
+make web-lint      # TypeScript + ESLint + Prettier
+```
+
+Open http://localhost:5173 in your Windows browser. Press F12 for the
+developer tools: the **Network** tab shows every `/api` request and its
+answer, the **Application** tab shows the cookies (`lms_session` is marked
+HttpOnly: JavaScript cannot read it, by design).

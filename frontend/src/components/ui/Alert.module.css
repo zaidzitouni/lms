@@ -1,0 +1,30 @@
+.alert {
+  margin-bottom: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid;
+  border-radius: var(--radius);
+}
+
+.alert > div > :last-child {
+  margin-bottom: 0;
+}
+
+.title {
+  margin: 0 0 var(--space-1);
+  font-weight: 700;
+}
+
+.error {
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
+.success {
+  color: var(--color-success);
+  background: var(--color-success-soft);
+}
+
+.info {
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
