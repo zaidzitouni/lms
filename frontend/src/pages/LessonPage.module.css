@@ -1,0 +1,119 @@
+.layout {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: start;
+}
+
+.sidebar {
+  position: sticky;
+  top: var(--space-4);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+}
+
+.planTitle {
+  margin-bottom: var(--space-2);
+  font-size: var(--font-size-sm);
+  letter-spacing: 0.02em;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+}
+
+.main {
+  min-width: 0;
+}
+
+.breadcrumb {
+  margin-bottom: var(--space-1);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.meta {
+  color: var(--color-text-muted);
+}
+
+.completion {
+  margin: var(--space-8) 0;
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-border);
+}
+
+.doneRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-4);
+}
+
+.done {
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-success);
+}
+
+.undo {
+  padding: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.preview {
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.pager a {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4);
+  color: var(--color-text);
+  text-decoration: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.pager a:hover {
+  border-color: var(--color-primary);
+}
+
+.pager > :last-child {
+  text-align: right;
+}
+
+.pagerLabel {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.nextHighlighted {
+  border-color: var(--color-primary) !important;
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+
+@media (max-width: 56rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* On narrow screens the lesson comes first, the plan after it. */
+  .sidebar {
+    position: static;
+    order: 2;
+    max-height: none;
+  }
+}

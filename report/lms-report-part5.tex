@@ -152,15 +152,15 @@
     \Large Technical Report --- Part #1: #2}%
   \author{Project Technical Report}%
 }
-\reportpart{5}{Frontend Foundations}
-\date{Version 0.1 --- Step 5 (React foundations)}
+\reportpart{5}{Frontend and Learner Interface}
+\date{Version 0.2 --- Steps 5 and 6 (React foundations, learner interface)}
 
 \begin{document}
 \maketitle
 \thispagestyle{fancy}
 
 \begin{abstract}
-\noindent This part documents the foundations of the web interface. Step~5 creates a React~19 application in TypeScript, built with Vite, that talks to the FastAPI backend through a development proxy. The part explains the model behind React for readers coming from backend development, then each layer of the frontend: routing with French addresses, server data held in a shared cache, an API client that implements the CSRF protocol of Part~3 in the browser, forms whose validation messages come from the server in French, styles scoped with CSS Modules, and accessibility features built into the components. It closes with the test strategy, which includes a scripted session in a real browser, and with the defects that strategy revealed. The learner pages (catalogue, course, lesson player) build on these foundations in step~6.
+\noindent This part documents the web interface. Step~5 lays the foundations: a React~19 application in TypeScript, built with Vite, that talks to the FastAPI backend through a development proxy. The part explains the model behind React for readers coming from backend development, then each layer: routing with French addresses, server data held in a shared cache, an API client that implements the CSRF protocol of Part~3 in the browser, forms whose validation messages come from the server in French, styles scoped with CSS Modules, and accessibility built into the components. Step~6 builds the learner interface on these foundations: a catalogue whose search lives in the address, course pages with enrolment, and a lesson reader that renders Markdown safely, plays videos and PDFs from the signed links of Part~4, and records progress. The part closes with the test strategy, which includes scripted sessions in a real browser with real media, and with the defects it revealed.
 \end{abstract}
 
 \setcounter{tocdepth}{2}
@@ -183,6 +183,8 @@ Step~5 lays foundations that the following steps extend rather than rewrite:
   \item a set of accessible form components;
   \item the account pages: login, registration, forgotten password, new password from the e-mailed link, and ``my account'' (profile, password, other devices).
 \end{itemize}
+
+Step~6 then adds the learner's pages: catalogue, course page, lesson reader and ``my courses'' (Section~\ref{sec:learner}). The instrumented player, automatic resume, favourites and usefulness feedback belong to step~7, which records interactions; optional quizzes belong to step~8, which provides their authoring.
 
 \subsection{Toolchain and versions}
 
@@ -311,6 +313,10 @@ Imports use the alias \code{@/} for \file{src/}, so a file names \code{@/api/cli
 \code{/mot-de-passe-oublie} & Reset request & --- \\
 \code{/reinitialiser-mot-de-passe?token=\ldots} & New password (link from the e-mail) & --- \\
 \code{/mon-compte} & My account & logged in \\
+\code{/cours?q=\ldots\&theme=\ldots\&niveau=\ldots\&tri=\ldots\&page=\ldots} & Catalogue & --- \\
+\code{/cours/:slug} & Course page & --- \\
+\code{/lecons/:id} & Lesson reader & logged in \\
+\code{/mes-cours} & My courses & logged in \\
 any other & Page not found & --- \\
 \bottomrule
 \end{tabularx}
@@ -439,6 +445,63 @@ Accessibility is built into the shared components, so every page inherits it:
   \item \textbf{Touch.} Buttons and inputs are at least 2.75~rem high, and the layout adapts to a 390-pixel-wide phone screen.
 \end{itemize}
 
+
+% ==================================================================
+\section{The Learner Interface}
+\label{sec:learner}
+% ==================================================================
+
+\subsection{Catalogue: the address as state}
+
+The catalogue's search, filters, sort order and page are read from the address and written back to it: \code{/cours?q=boucles\&niveau=debutant\&page=2}. The address is the single source of truth, which gives three properties for free: a search can be bookmarked or sent to someone, the browser's Back button returns to the previous results, and reloading the page restores them. Parameter names and values are French because they are visible (\code{niveau=debutant}); the page translates them to the API's English codes (\code{level=beginner}) in one small table. Changing any filter returns to page~1; pagination uses ordinary links, so each page has its own address.
+
+Each combination of parameters is a separate cache entry. While a new combination loads, the previous results stay on screen, dimmed and marked \code{aria-busy}, instead of flashing an empty list (\code{keepPreviousData}). The result count (``3 cours trouvés'') is a status region, announced by screen readers after each search. Search typed without accents, in the plural or with the \code{websearch} syntax (Part~4) works as on the API, and the field's hint shows examples of it. The sort menu offers ``Pertinence'' only when there is a query, since relevance means nothing without one.
+
+\subsection{Course page and enrolment}
+
+The course page shows the description (Markdown), the programme with each lesson's kind and duration, and a panel whose content depends on who is reading:
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Reader} & \textbf{Panel} \\
+\midrule
+Visitor & ``Se connecter pour s'inscrire'', returning to this course after login \\
+Logged in, not enrolled & ``S'inscrire à ce cours''; lessons listed but not openable \\
+Enrolled & Progress bar; ``Commencer'', ``Continuer'' (first unfinished lesson) or ``Revoir le cours''; completion date; ``Quitter ce cours'' after confirmation \\
+Author or administrator & Note that lessons open in preview, without enrolment \\
+Archived course & Enrolled learners keep access; others are told it accepts no new enrolment \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Enrolling or leaving invalidates three cache entries at once (the course, every catalogue page, ``my courses''), declared in one hook so no page can forget one. Leaving asks for confirmation inline rather than through the browser's \code{confirm} dialog, which cannot be styled or translated and blocks the page.
+
+\subsection{Lesson reader}
+
+A lesson page shows the course plan with completion marks and progress in a side column (after the lesson on phones), a breadcrumb back to the course, the lesson's content, a completion control and links to the previous and next lessons, named after them (``Suivante → Démonstration'').
+
+\paragraph{Markdown without risk.} Text lessons and descriptions are Markdown written by instructors. The renderer, react-markdown with GitHub-flavoured tables and lists, builds React elements from a syntax tree instead of producing an HTML string, so raw HTML in a lesson is displayed as text and never interpreted, and \code{javascript:} links are emptied. No \code{dangerouslySetInnerHTML} appears in the code base. The real-browser session included a lesson containing \code{<script>alert(\ldots)</script>}: it appeared as text, no script element entered the page and no dialog opened. An author's level-one heading becomes \code{<h2>}, so the lesson title remains the page's only \code{<h1>} and no heading level is skipped. The renderer and its parser, about 165~kB, are loaded on demand with \code{React.lazy} the first time a Markdown text is shown, which keeps the main bundle at 400~kB for every other page.
+
+\paragraph{Optimistic completion.} ``Marquer comme terminée'' updates the page \emph{before} the server answers: the mutation writes the new state into the cached lesson, then refreshes the course plan and ``my courses'' with the server's figures. If the request fails, the previous state is restored and the French error is shown; a test simulates a 503 to check this rollback. When the last lesson is completed, the page congratulates the learner, and the next-lesson link is highlighted after each completion to suggest the natural next step.
+
+\subsection{Playing files from object storage}
+
+Videos and PDFs are read by the browser \emph{directly} from MinIO through the signed addresses of Part~4. The API is asked for an address only when a lesson with a file is opened, after the usual access checks.
+
+\paragraph{Expiring addresses.} A \code{<video>} element does not download a file once: it keeps requesting byte ranges as the learner plays and seeks, and each request must carry a valid signature. Two rules follow. First, the address is fetched once and never refreshed in the background (no refetch on focus or reconnection), because replacing the source of a playing video restarts it. Second, when the address expires during a long pause, the next range request fails, the element fires \code{error}, and the player asks for a new address, then resumes at the same second and in the same play state.
+
+\begin{pitfall}[Retry loops]
+The first version renewed the address ``at most once per address''. A test showed the flaw: every \emph{new} address may be renewed once more, so a genuinely unplayable file would loop forever (error, new address, error\ldots). The player now renews only if the previous renewal is more than a minute old. A real expiry happens hours after the last renewal; an immediate second failure means the file itself cannot be played, and a French message replaces the player.
+\end{pitfall}
+
+\paragraph{PDFs.} A document is shown in the browser's own PDF viewer inside an \code{<iframe>}, with a permanent link to open it in a new tab and its name, type and size (``aide-mémoire.pdf · PDF · 322,9~Ko''). The link is not decoration: mobile browsers often cannot display a PDF inside a page. Two details remain open. Chrome titles its viewer after the address rather than the \code{Content-Disposition} name, so it shows the generated key, which is cosmetic. Whether MinIO's S3 interface forbids framing with an \code{X-Frame-Options} header could not be observed with the emulator; MinIO's web console is known to send it, and the new-tab link covers that case if the S3 interface does too.
+
+\subsection{My courses}
+
+``Mes cours'' lists enrolled courses as catalogue cards with a progress bar, unfinished courses first, then by enrolment date. Progress bars are native \code{<progress>} elements named after their course, followed by the same figures in words (``33~\% · 1 leçon terminée sur 3''), and turn green at 100~\%. The header gains ``Catalogue'' for everyone and ``Mes cours'' for logged-in users, and the home page offers ``Parcourir le catalogue'' and ``Reprendre mes cours''.
+
 % ==================================================================
 \section{Testing}
 % ==================================================================
@@ -455,6 +518,7 @@ Vitest runs the tests in jsdom, a simulated browser document. Testing Library re
 \midrule
 \file{api/client.test.ts} & 7 & No token on GET; token fetched once then reused; one token request shared by concurrent calls; single retry after rotation; error bodies with field errors; French messages for network failure and proxy errors \\
 \file{lib/lib.test.ts} & 14 & Nine redirect cases including other hosts, backslashes, control characters and \code{javascript:}; return links; error placement and summary; French dates \\
+\file{pages/learning.test.tsx} & 21 & French durations, sizes and plurals; catalogue cards and facts; search and filters written to the address and sent to the API; empty result; pagination links; visitor invited to log in and come back; enrolment then ``Commencer''; ``Continuer'' at the first unfinished lesson; confirmation before leaving; unknown course; Markdown rendered with raw HTML inert; optimistic completion and refreshed plan; rollback after a server error; lesson reserved to enrolled learners; visitors sent to login; video address renewed once then a French message; PDF frame and new-tab link; my courses ordered with progress \\
 \file{pages/pages.test.tsx} & 14 & Header for visitors and users; logout; not-found page; redirection to login and back; foreign redirect ignored; French login error with focus and cleared password; local confirmation check without request; server errors under fields; neutral reset message; new password and return to login; missing token; profile saved, normalised and reflected in the header; expired session back to login; focus after navigation but not on first load \\
 \bottomrule
 \end{tabularx}
@@ -475,15 +539,21 @@ Simulated documents do not apply real cookie rules, proxies or layout. The step 
   \item checked the first Tab stop, the not-found page and the layout on a phone-sized screen.
 \end{enumerate}
 
+For step~6 the session used real media: an eight-second H.264 video produced with \code{ffmpeg} and a twelve-page PDF, uploaded by the demonstration instructor through \file{scripts/upload\_media.py} into an S3 emulator, in a course published through the API. A new learner then searched the catalogue without accents (``systemes recommandations'' found the recommender-systems course), filtered by level, used the Back button, registered, enrolled, read the Markdown lesson, and played the video: Chrome reported its true duration of 8.0~seconds, played it, and seeked to the sixth second through range requests answered with \code{206 Partial Content}. It then opened the PDF in Chrome's viewer, completed the three lessons (33~\%, 66~\%, then the congratulation), and found the course at 100~\% in ``Mes cours'' and ``Cours terminé le 13 décembre 2026'' on the course page. The demonstration instructor opened the same lesson in author preview.
+
 \subsection{Defects found}
 \label{sec:defects}
 
-The two levels of testing found three defects, all fixed before delivery:
+The two levels of testing found the following defects, all fixed before delivery:
 
 \begin{itemize}
   \item \textbf{Lost confirmation.} The profile form was keyed on the saved profile so that React would rebuild it from fresh values. Saving changed the key, so React discarded the form, and with it the ``Profil enregistré.'' message, at the very moment it should appear. A component test caught it. The form now keeps its state and refills its fields from the server's answer.
   \item \textbf{Focus on first load.} The layout skipped its focus effect on the ``first run''. In development, StrictMode runs effects twice, so the second run moved focus to the main area on page load and the skip link was no longer the first Tab stop. The browser session caught it. The effect now compares the address with the previous one, which is correct however many times it runs, and a test rendered in StrictMode fails on the old version.
   \item \textbf{Hidden header.} Focusing the main area made the browser scroll it into view, which on a phone pushed the header off screen after a redirect. Focus now uses \code{preventScroll}, and scroll positions are managed by \code{ScrollRestoration}.
+  \item \textbf{Video retry loop} (step~6), described in the pitfall of Section~\ref{sec:learner}.
+  \item \textbf{Skipped heading level} (step~6). Shifting every Markdown heading down one level turned an author's \code{\#\#} into \code{<h3>} directly under the page's \code{<h1>}. Only level one is now demoted.
+  \item \textbf{Run-together link names} (step~6). ``Suivante →'' and the lesson title sat in separate elements without a space, so screen readers read ``Suivante →Démonstration''. A test querying the link by its accessible name caught it.
+  \item \textbf{No way back on phones} (step~6). The link to the course lived in the side column, which comes after the lesson on narrow screens; the breadcrumb above the title now carries it.
 \end{itemize}
 
 All checks run from the Makefile: \code{make web-lint} (TypeScript, ESLint with \code{strictTypeChecked}, Prettier) and \code{make web-test}; \code{make check-all} adds the backend's checks.
@@ -504,12 +574,15 @@ Server data & State variables refreshed by hand & Shared cache; one request per 
 Errors & \code{detail} or ``Erreur 500'' & French server messages placed under fields; French messages for network and proxy failures \\
 Accounts & Login only & Registration, reset by e-mail, profile, password, other devices \\
 Accessibility & Few labels & Labelled fields, described errors, focus management, skip link, page titles \\
-Quality checks & \code{tsc} only; one test & Strict type-aware linting, formatting, 35 tests, real-browser session \\
+Learning & One list of resources with filters in component state & Catalogue in the address; course pages; enrolment; lesson reader with plan and progress; my courses \\
+Lesson text & Plain description & Markdown rendered as elements, raw HTML inert \\
+Media & Five-minute links, fetched by hand & Signed links renewed on expiry with resume; PDF viewer with new-tab fallback \\
+Quality checks & \code{tsc} only; one test & Strict type-aware linting, formatting, 56 tests, real-browser sessions with real media \\
 Styles & Global stylesheets & CSS Modules and shared design tokens \\
 \bottomrule
 \end{tabularx}
 \end{center}
 
-Step~6 adds the learner's pages on these foundations: the catalogue with search and filters, course pages, enrolment, the lesson reader with the video player and PDF viewer fed by the signed links of Part~4, and progress tracking.
+Step~7 instruments this interface: the video player reports what is watched, lessons resume where they were left, and learners can mark favourites and rate usefulness. Those events feed the analytics of Part~6 and the recommenders of Parts~7 and~8.
 
 \end{document}

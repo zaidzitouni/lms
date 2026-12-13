@@ -8,10 +8,14 @@ import type { RouteObject } from "react-router";
 import { RequireAuth, RequireGuest } from "@/auth/guards";
 import { Layout } from "@/components/layout/Layout";
 import { AccountPage } from "@/pages/AccountPage";
+import { CataloguePage } from "@/pages/CataloguePage";
+import { CoursePage } from "@/pages/CoursePage";
 import { NotFoundPage, RouteErrorPage } from "@/pages/ErrorPages";
 import { ForgotPasswordPage } from "@/pages/ForgotPasswordPage";
 import { HomePage } from "@/pages/HomePage";
+import { LessonPage } from "@/pages/LessonPage";
 import { LoginPage } from "@/pages/LoginPage";
+import { MyCoursesPage } from "@/pages/MyCoursesPage";
 import { RegisterPage } from "@/pages/RegisterPage";
 import { ResetPasswordPage } from "@/pages/ResetPasswordPage";
 
@@ -23,6 +27,25 @@ export const routes: RouteObject[] = [
     errorElement: <RouteErrorPage />,
     children: [
       { index: true, element: <HomePage /> },
+      // Public: visitors can discover courses before creating an account.
+      { path: "cours", element: <CataloguePage /> },
+      { path: "cours/:slug", element: <CoursePage /> },
+      {
+        path: "lecons/:lessonId",
+        element: (
+          <RequireAuth>
+            <LessonPage />
+          </RequireAuth>
+        ),
+      },
+      {
+        path: "mes-cours",
+        element: (
+          <RequireAuth>
+            <MyCoursesPage />
+          </RequireAuth>
+        ),
+      },
       {
         path: "connexion",
         element: (

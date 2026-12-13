@@ -1,0 +1,96 @@
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.card:hover,
+.card:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow);
+}
+
+.title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-lg);
+}
+
+.withBadge {
+  padding-right: 4.5rem; /* room for the "Inscrit" badge */
+}
+
+.link {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+/* Stretch the title's link over the whole card. */
+.link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.link:focus-visible {
+  outline: none;
+}
+
+.card:has(.link:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.badge {
+  position: absolute;
+  top: var(--space-6);
+  right: var(--space-6);
+  padding: 0.1rem var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-success);
+  background: var(--color-success-soft);
+  border-radius: 999px;
+}
+
+.summary {
+  flex: 1;
+  color: var(--color-text-muted);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-sm);
+}
+
+.facts li {
+  padding: 0.1rem var(--space-2);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+}
+
+.owner {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* Footer content (e.g. a progress bar and its links) sits above the
+   stretched link, so its own links remain clickable. */
+.footer {
+  position: relative;
+  z-index: 1;
+  margin-top: var(--space-4);
+}

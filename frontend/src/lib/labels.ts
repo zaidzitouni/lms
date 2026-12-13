@@ -1,6 +1,6 @@
 /** French wording of values that the API sends as English codes. */
 
-import type { LearnerLevel, UserRole } from "@/api/types";
+import type { LearnerLevel, LessonKind, UserRole } from "@/api/types";
 
 export const APP_NAME = "Apprendre";
 
@@ -21,4 +21,45 @@ const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long" });
 /** "13 décembre 2026" */
 export function formatDate(iso: string): string {
   return dateFormat.format(new Date(iso));
+}
+
+export const KIND_LABELS: Record<LessonKind, string> = {
+  video: "Vidéo",
+  document: "Document",
+  text: "Texte",
+};
+
+/** "1 leçon", "3 leçons" (French: 0 and 1 are singular). */
+export function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
+  return `${count} ${Math.abs(count) < 2 ? singular : pluralForm}`;
+}
+
+/** 45 -> "45 min", 60 -> "1 h", 95 -> "1 h 35". */
+export function formatMinutes(total: number): string {
+  if (total < 60) return `${total} min`;
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
+  return minutes === 0 ? `${hours} h` : `${hours} h ${String(minutes).padStart(2, "0")}`;
+}
+
+/** Duration of one lesson: measured for videos, estimated otherwise. */
+export function lessonMinutes(lesson: {
+  duration_seconds: number | null;
+  estimated_minutes: number | null;
+}): number | null {
+  if (lesson.duration_seconds !== null) return Math.max(1, Math.ceil(lesson.duration_seconds / 60));
+  return lesson.estimated_minutes;
+}
+
+/** 2_202_009 -> "2,1 Mo" */
+export function formatBytes(size: number): string {
+  const units = ["octets", "Ko", "Mo", "Go"];
+  let value = size;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  const text = unit === 0 ? String(value) : value.toFixed(1).replace(".", ",").replace(",0", "");
+  return `${text} ${units[unit] ?? ""}`;
 }

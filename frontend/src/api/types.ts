@@ -53,3 +53,116 @@ export interface PasswordResetConfirm {
   token: string;
   new_password: string;
 }
+
+// --- Learning domain (app/schemas/course.py, media.py) ----------------------
+
+export type LessonKind = "video" | "document" | "text";
+export type CourseStatus = "draft" | "published" | "archived";
+export type CatalogueSort = "relevance" | "recent" | "title";
+
+export interface Page<T> {
+  items: T[];
+  total: number;
+  offset: number;
+  limit: number;
+}
+
+export interface CourseProgress {
+  completed_lessons: number;
+  total_lessons: number;
+  /** Rounded down: 100 means every lesson is completed. */
+  percent: number;
+  /** Set the first time every lesson was completed (a milestone). */
+  completed_at: string | null;
+}
+
+export interface CourseSummary {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  topic: string;
+  level: LearnerLevel;
+  tags: string[];
+  status: CourseStatus;
+  owner: UserPublic;
+  module_count: number;
+  lesson_count: number;
+  total_minutes: number;
+  published_at: string | null;
+  /** `null` for visitors. */
+  enrolled: boolean | null;
+}
+
+export interface LessonOutline {
+  id: string;
+  title: string;
+  kind: LessonKind;
+  position: number;
+  duration_seconds: number | null;
+  estimated_minutes: number | null;
+  /** `null` unless the viewer is enrolled. */
+  completed: boolean | null;
+}
+
+export interface ModuleOutline {
+  id: string;
+  title: string;
+  description: string;
+  position: number;
+  lessons: LessonOutline[];
+}
+
+export interface CourseDetail extends CourseSummary {
+  description: string;
+  modules: ModuleOutline[];
+  can_edit: boolean;
+  progress: CourseProgress | null;
+}
+
+export interface MyCourse {
+  course: CourseSummary;
+  enrolled_at: string;
+  progress: CourseProgress;
+}
+
+export interface EnrollmentResponse {
+  course_id: string;
+  enrolled_at: string;
+  progress: CourseProgress;
+}
+
+export interface MediaInfo {
+  id: string;
+  content_type: string;
+  original_filename: string;
+  size_bytes: number;
+  duration_seconds: number | null;
+  verified_at: string | null;
+}
+
+export interface LessonDetail {
+  id: string;
+  title: string;
+  kind: LessonKind;
+  /** Markdown. */
+  body: string;
+  duration_seconds: number | null;
+  estimated_minutes: number | null;
+  course: { id: string; slug: string; title: string };
+  module: { id: string; title: string };
+  previous_lesson_id: string | null;
+  next_lesson_id: string | null;
+  /** `null` when an author previews without being enrolled. */
+  completed: boolean | null;
+  media: MediaInfo | null;
+}
+
+/** A temporary signed address of a lesson's file in object storage. */
+export interface MediaLink {
+  url: string;
+  expires_at: string;
+  content_type: string;
+  filename: string;
+  size_bytes: number;
+}

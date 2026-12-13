@@ -68,6 +68,14 @@ function Header() {
           <NavLink to="/" end className={navClass}>
             Accueil
           </NavLink>
+          <NavLink to="/cours" className={navClass}>
+            Catalogue
+          </NavLink>
+          {user && (
+            <NavLink to="/mes-cours" className={navClass}>
+              Mes cours
+            </NavLink>
+          )}
         </nav>
 
         <div className={styles.account}>

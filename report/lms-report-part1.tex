@@ -65,6 +65,11 @@
 \lstdefinelanguage{JSON}{
   morestring=[b]"
 }
+\lstdefinelanguage{TypeScript}{
+  keywords={const,let,function,return,if,else,export,import,from,type,interface,async,await,
+    new,throw,try,catch,for,of,true,false,null,undefined,extends,readonly,class,as,default},
+  sensitive=true, comment=[l]{//}, morecomment=[s]{/*}{*/},
+  morestring=[b]", morestring=[b]', morestring=[b]`}
 \lstdefinelanguage{Dockerfile}{
   morekeywords={FROM,AS,RUN,COPY,WORKDIR,ENV,CMD,USER,EXPOSE,ARG,ENTRYPOINT},
   sensitive=true, morecomment=[l]{\#}, morestring=[b]"
@@ -107,6 +112,7 @@
   emph={FastAPI,APIRouter,Depends,HTTPException,Annotated,BaseModel,Field,
     Query,Request,UploadFile,BackgroundTasks,status},
   emphstyle=\color{num}}
+\lstdefinestyle{ts}{language=TypeScript}
 \lstdefinestyle{sh}{language=bash,morekeywords={uv,pip,fastapi,sudo,git,docker,gcloud,alembic,pytest}}
 \lstdefinestyle{html}{language=HTML,morekeywords={block,endblock,extends,for,endfor,if,else,endif,url_for}}
 
@@ -207,8 +213,8 @@ The report is split into nine standalone documents so that each compiles quickly
 2 & 1 & Backend foundations: workspace, configuration, async data layer, migrations, errors, testing \\
 3 & 2 & Accounts, authentication, sessions, CSRF, authorisation, account recovery \\
 4 & 3--4 & Learning domain, catalogue API, MinIO integration \\
-5 & 5--6, 8 & Frontend architecture and implementation (React) \\
-6 & 7 & Interaction tracking, progress and learning analytics \\
+5 & 5--6 & Frontend architecture and the learner interface (React) \\
+6 & 7--8 & Interaction tracking, learning analytics, studio and administration interface \\
 7 & 9 & Recommender systems I: framework, baselines, content-based methods \\
 8 & 10--11 & Recommender systems II: collaborative, rule-based, hybrid; offline evaluation \\
 9 & 12 & Testing, deployment, improvements over the original, final architecture \\
@@ -653,9 +659,9 @@ The script was validated against an S3 emulator. Its output confirms that a sign
 3 & Learning domain & Courses, modules, lessons, enrolment, catalogue search, admin CRUD, archiving \\
 4 & Media & Presigned upload and download, verification, bucket policy, restricted credentials \\
 5 & React foundations & Project setup, routing, data fetching, authentication flow, layout \\
-6 & Learner interface & Catalogue, course pages, instrumented player, PDFs, feedback, progress, quizzes \\
-7 & Tracking and analytics & Event ingestion, progress, indicators, heat map, export, retention, deletion \\
-8 & Administration interface & Content and media management, accounts, analytics dashboard \\
+6 & Learner interface & Catalogue with search and filters, course pages, enrolment, lesson reader (text, video, PDF), progress \\
+7 & Tracking and analytics & Instrumented player, automatic resume, favourites and usefulness feedback, event ingestion, indicators, heat map, export, retention, deletion \\
+8 & Studio and administration & Course and media authoring, optional quizzes (authoring and taking), accounts, analytics dashboard \\
 9 & Recommenders I & Framework, background indexes, baselines, content-based family, impression and click logging \\
 10 & Recommenders II & History-aware profiles, item/user kNN, matrix factorisation, rules, hybrids, algorithm lab \\
 11 & Evaluation & Temporal split, metrics, reproducible runs, synthetic data generator \\

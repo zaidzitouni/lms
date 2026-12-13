@@ -81,6 +81,10 @@ purpose, to reveal code that breaks when that happens. The focus logic in
 | `/mot-de-passe-oublie` | `ForgotPasswordPage` |
 | `/reinitialiser-mot-de-passe?token=…` | `ResetPasswordPage` (link from the e-mail) |
 | `/mon-compte` | `AccountPage` (logged-in users only) |
+| `/cours?q=…&niveau=…` | `CataloguePage` (the search lives in the address) |
+| `/cours/:slug` | `CoursePage` (`:slug` is read with `useParams()`) |
+| `/lecons/:lessonId` | `LessonPage` (logged-in users only) |
+| `/mes-cours` | `MyCoursesPage` (logged-in users only) |
 | anything else | `NotFoundPage` |
 
 `Layout` draws the header and footer and shows the current page where it
@@ -143,7 +147,22 @@ and spacing are CSS variables in `src/styles/global.css` (`var(--color-primary)`
 - "Aller au contenu" is the first thing the Tab key reaches.
 - After each navigation, focus moves to the main area, as a page load would.
 
-## 10. Everyday commands
+## 10. The learner pages (step 6)
+
+- **The address is the state** of the catalogue (`src/pages/CataloguePage.tsx`):
+  `useSearchParams()` reads `?q=…&niveau=…` and writes it back, so a search
+  can be bookmarked and the Back button works.
+- **All cache keys live in one file**, `src/learning/queries.ts`, with the
+  rules "after enrolling, refresh the course, the catalogue and my courses".
+- **Optimistic update**: "Marquer comme terminée" changes the page at once,
+  then confirms with the server, and puts the tick back if the request fails.
+- **Markdown** (`src/components/learning/Markdown.tsx`) is turned into React
+  elements, never into raw HTML: a `<script>` in a lesson is shown as text.
+- **Videos and PDFs** are read straight from MinIO with a signed address
+  (`src/components/learning/MediaViewers.tsx`). If the address expires during
+  a long pause, the player asks for a new one and resumes at the same second.
+
+## 11. Everyday commands
 
 ```sh
 make web-install   # once, and after package.json changes (npm ci)

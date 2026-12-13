@@ -18,12 +18,16 @@ export function HomePage() {
           Des cours en vidéo, en document et en texte, à suivre à votre rythme, avec des
           recommandations adaptées à votre profil.
         </p>
-        {!user && (
-          <p>
-            <Link to="/inscription">Créez un compte</Link> ou{" "}
-            <Link to="/connexion">connectez-vous</Link> pour commencer.
-          </p>
-        )}
+        <p className={styles.heroActions}>
+          <Link to="/cours" className={styles.heroButton}>
+            Parcourir le catalogue
+          </Link>
+          {user ? (
+            <Link to="/mes-cours">Reprendre mes cours</Link>
+          ) : (
+            <Link to="/inscription">Créer un compte gratuit</Link>
+          )}
+        </p>
       </section>
 
       <ul className={styles.features}>

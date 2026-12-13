@@ -24,6 +24,7 @@ type Handler = FakeResponse | ((call: RecordedCall) => FakeResponse);
 
 export interface RecordedCall {
   method: string;
+  /** Path with its query string, e.g. "/api/courses?q=python". */
   path: string;
   headers: Record<string, string>;
   body: unknown;
@@ -45,7 +46,9 @@ export function fakeApi(handlers: Record<string, Handler>) {
       body: typeof init.body === "string" ? JSON.parse(init.body) : undefined,
     };
     calls.push(call);
-    const handler = handlers[`${method} ${path}`];
+    // Exact match first ("GET /api/courses?q=x"), then without the query string.
+    const handler =
+      handlers[`${method} ${path}`] ?? handlers[`${method} ${path.split("?")[0] ?? path}`];
     const answer: FakeResponse =
       handler === undefined
         ? { status: 404, body: { detail: "Introuvable.", code: "not_found" } }
