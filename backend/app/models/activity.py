@@ -52,6 +52,7 @@ class EventType(StrEnum):
     COURSE_UNFAVORITED = "course_unfavorited"
     LESSON_FEEDBACK = "lesson_feedback"
     CATALOGUE_SEARCHED = "catalogue_searched"
+    QUIZ_SUBMITTED = "quiz_submitted"
 
 
 class LearningEvent(Base):

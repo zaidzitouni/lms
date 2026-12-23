@@ -11,7 +11,8 @@ from app.api.responses import error_responses
 from app.schemas.activity import FeedbackState, FeedbackUpdate, WatchReport, WatchState
 from app.schemas.course import CourseProgress, LessonDetail, LessonProgressUpdate
 from app.schemas.media import MediaLink
-from app.services import activity, learning, media
+from app.schemas.quiz import QuizResult, QuizSubmission
+from app.services import activity, learning, media, quizzes
 
 router = APIRouter(prefix="/lessons", tags=["learning"], responses=error_responses(401, 404))
 
@@ -20,7 +21,8 @@ router = APIRouter(prefix="/lessons", tags=["learning"], responses=error_respons
 async def get_lesson(
     lesson_id: uuid.UUID, user: CurrentUser, db: DbSession, settings: SettingsDep
 ) -> LessonDetail:
-    return await learning.lesson_detail(db, settings, user, lesson_id)
+    detail = await learning.lesson_detail(db, settings, user, lesson_id)
+    return await quizzes.attach_quiz(db, user, detail)
 
 
 @router.put(
@@ -80,3 +82,16 @@ async def set_feedback(
     lesson_id: uuid.UUID, data: FeedbackUpdate, user: CurrentUser, db: DbSession
 ) -> FeedbackState:
     return await activity.set_feedback(db, user, lesson_id, useful=data.useful)
+
+
+@router.post(
+    "/{lesson_id}/quiz/attempts",
+    summary="Submit answers to a quiz",
+    responses=error_responses(403, 422),
+)
+async def submit_quiz(
+    lesson_id: uuid.UUID, submission: QuizSubmission, user: CurrentUser, db: DbSession
+) -> QuizResult:
+    """Enrolled learners: graded and recorded; passing completes the lesson.
+    Authors previewing their course: graded only, nothing is stored."""
+    return await quizzes.submit(db, user, lesson_id, submission)

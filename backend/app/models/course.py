@@ -41,6 +41,7 @@ from app.models.user import LearnerLevel
 
 if TYPE_CHECKING:
     from app.models.media import MediaAsset
+    from app.models.quiz import QuizQuestion
     from app.models.user import User
 
 
@@ -55,6 +56,7 @@ class CourseStatus(StrEnum):
 class LessonKind(StrEnum):
     VIDEO = "video"  # MP4 file in object storage
     DOCUMENT = "document"  # PDF file in object storage
+    QUIZ = "quiz"  # questions in quiz_questions; body is an optional introduction
     TEXT = "text"  # Markdown body stored in the database
 
 
@@ -134,6 +136,9 @@ class Lesson(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __table_args__ = (
         CheckConstraint("duration_seconds IS NULL OR duration_seconds >= 0", name="duration"),
         CheckConstraint("estimated_minutes IS NULL OR estimated_minutes >= 0", name="minutes"),
+        CheckConstraint(
+            "pass_percent IS NULL OR (pass_percent BETWEEN 0 AND 100)", name="pass_percent"
+        ),
     )
 
     module_id: Mapped[uuid.UUID] = mapped_column(
@@ -148,8 +153,16 @@ class Lesson(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     duration_seconds: Mapped[int | None] = mapped_column(Integer)
     #: Author's estimate of reading or working time (text and documents).
     estimated_minutes: Mapped[int | None] = mapped_column(Integer)
+    #: Quizzes: score (in percent) needed to pass, which completes the lesson.
+    pass_percent: Mapped[int | None] = mapped_column(Integer)
 
     module: Mapped[CourseModule] = relationship(back_populates="lessons", lazy="raise")
+    questions: Mapped[list[QuizQuestion]] = relationship(
+        back_populates="lesson",
+        order_by="QuizQuestion.position",
+        cascade="all, delete-orphan",
+        lazy="raise",
+    )
     #: The verified file of a video or document lesson, if any (read-only:
     #: assets are managed by ``services/media.py``).
     media: Mapped[MediaAsset | None] = relationship(

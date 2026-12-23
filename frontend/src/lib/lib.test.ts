@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ApiError } from "@/api/client";
+import { fillDays } from "@/studio/chartData";
 
 import { toFormErrors } from "./formErrors";
 import { formatDate } from "./labels";
@@ -56,5 +57,16 @@ describe("toFormErrors", () => {
 describe("formatDate", () => {
   it("writes dates the French way", () => {
     expect(formatDate("2026-12-13T10:00:00Z")).toBe("13 décembre 2026");
+  });
+});
+
+describe("fillDays", () => {
+  it("gives every day of the period, with zero for quiet days", () => {
+    const days = fillDays([{ day: "2026-12-21", active_users: 3, events: 9 }], 3, "2026-12-22");
+    expect(days).toEqual([
+      { day: "2026-12-20", active_users: 0, events: 0 },
+      { day: "2026-12-21", active_users: 3, events: 9 },
+      { day: "2026-12-22", active_users: 0, events: 0 },
+    ]);
   });
 });

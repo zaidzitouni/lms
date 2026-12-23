@@ -1,6 +1,6 @@
 /** French wording of values that the API sends as English codes. */
 
-import type { LearnerLevel, LessonKind, UserRole } from "@/api/types";
+import type { CourseStatus, LearnerLevel, LessonKind, UserRole } from "@/api/types";
 
 export const APP_NAME = "Apprendre";
 
@@ -27,6 +27,7 @@ export const KIND_LABELS: Record<LessonKind, string> = {
   video: "Vidéo",
   document: "Document",
   text: "Texte",
+  quiz: "Quiz",
 };
 
 /** "1 leçon", "3 leçons" (French: 0 and 1 are singular). */
@@ -72,3 +73,15 @@ export function formatClock(seconds: number): string {
   const secs = String(total % 60).padStart(2, "0");
   return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${secs}` : `${minutes}:${secs}`;
 }
+
+export const STATUS_LABELS: Record<CourseStatus, string> = {
+  draft: "Brouillon",
+  published: "Publié",
+  archived: "Archivé",
+};
+
+/** Options of a level <select>. */
+export const LEVEL_OPTIONS = Object.entries(LEVEL_LABELS).map(([value, label]) => ({
+  value,
+  label,
+}));

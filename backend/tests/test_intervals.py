@@ -10,7 +10,14 @@ from app.services import intervals
 
 
 def test_normalize_clamps_rounds_and_drops_noise() -> None:
-    raw = [[-3, 10.2], [50.4, 50.6], [95.5, 130], [20, 10], [math.nan, 5], [40, 40.3]]
+    raw: list[list[float]] = [
+        [-3, 10.2],
+        [50.4, 50.6],
+        [95.5, 130],
+        [20, 10],
+        [math.nan, 5],
+        [40, 40.3],
+    ]
     assert intervals.normalize(raw, duration=100) == [(0, 11), (95, 100)]
 
 

@@ -23,6 +23,10 @@ from app.core import messages
 from app.models.course import CourseStatus, LessonKind
 from app.models.user import LearnerLevel
 from app.schemas.media import MediaInfo
+
+# Re-exported (explicit form, for mypy): defined apart to avoid an import cycle.
+from app.schemas.progress import CourseProgress as CourseProgress
+from app.schemas.quiz import QuizView
 from app.schemas.user import UserPublic
 
 # ---------------------------------------------------------------------------
@@ -155,6 +159,12 @@ class LessonUpdate(_PartialUpdate):
         return _reject_null(value)
 
 
+class OwnerChange(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    owner_id: uuid.UUID
+
+
 class Reorder(BaseModel):
     """The complete list of child ids, in the desired order."""
 
@@ -166,13 +176,6 @@ class Reorder(BaseModel):
 # ---------------------------------------------------------------------------
 # Catalogue responses
 # ---------------------------------------------------------------------------
-
-
-class CourseProgress(BaseModel):
-    completed_lessons: int
-    total_lessons: int
-    percent: int = Field(ge=0, le=100)
-    completed_at: datetime | None
 
 
 class CourseSummary(BaseModel):
@@ -271,6 +274,8 @@ class LessonDetail(BaseModel):
     resume_position_seconds: int | None = None
     #: The learner's answer to "was this lesson useful?".
     feedback: bool | None = None
+    #: Quiz lessons: questions (without answers) and the learner's results.
+    quiz: QuizView | None = None
 
 
 class LessonProgressUpdate(BaseModel):
@@ -297,6 +302,8 @@ class StudioLesson(BaseModel):
     updated_at: datetime
     #: The verified file (video and document lessons).
     media: MediaInfo | None = None
+    #: Quizzes: score needed to pass.
+    pass_percent: int | None = None
 
 
 class StudioModule(BaseModel):

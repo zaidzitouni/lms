@@ -136,10 +136,22 @@ DELETE_ACCOUNT_OWNS_COURSES: Final = (
     "votre compte."
 )
 
+# --- Quizzes ------------------------------------------------------------------------
+NOT_A_QUIZ: Final = "Cette leçon n’est pas un quiz."
+QUIZ_EMPTY: Final = "Ajoutez au moins une question au quiz « {title} » avant de publier le cours."
+QUIZ_NEEDS_CORRECT: Final = "Chaque question doit avoir au moins une bonne réponse."
+QUIZ_SINGLE_NEEDS_ONE: Final = (
+    "Une question à choix unique doit avoir exactement une bonne réponse."
+)
+QUIZ_DUPLICATE_OPTIONS: Final = "Deux réponses d’une même question sont identiques."
+OWNER_NOT_INSTRUCTOR: Final = (
+    "Le nouveau propriétaire doit être un formateur ou un administrateur actif."
+)
+
 # --- Media files ------------------------------------------------------------------
 MEDIA_NOT_FOUND: Final = "Fichier introuvable."
 LESSON_HAS_NO_MEDIA: Final = "Cette leçon n’a pas encore de fichier."
-MEDIA_TEXT_LESSON: Final = "Une leçon de type texte n’accepte pas de fichier."
+MEDIA_TEXT_LESSON: Final = "Seules les leçons vidéo et document acceptent un fichier."
 MEDIA_VIDEO_ONLY: Final = "Seules les vidéos au format MP4 (.mp4) sont acceptées."
 MEDIA_PDF_ONLY: Final = "Seuls les documents au format PDF (.pdf) sont acceptés."
 MEDIA_TOO_LARGE: Final = "Fichier trop volumineux : {limit} maximum."

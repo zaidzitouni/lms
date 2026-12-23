@@ -6,6 +6,7 @@ import { CourseOutline } from "@/components/learning/CourseOutline";
 import { Markdown } from "@/components/learning/Markdown";
 import { DocumentViewer, VideoPlayer } from "@/components/learning/MediaViewers";
 import { ProgressBar } from "@/components/learning/ProgressBar";
+import { QuizPlayer } from "@/components/learning/QuizPlayer";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Loading } from "@/components/ui/Loading";
@@ -115,6 +116,7 @@ function LessonView({ lesson }: { lesson: LessonDetail }) {
             <MissingFile />
           ))}
         {lesson.body.trim() && <Markdown>{lesson.body}</Markdown>}
+        {lesson.kind === "quiz" && lesson.quiz && <QuizPlayer lesson={lesson} quiz={lesson.quiz} />}
 
         <section className={styles.completion} aria-label="Progression">
           {lesson.completed === null ? (
@@ -135,6 +137,8 @@ function LessonView({ lesson }: { lesson: LessonDetail }) {
                 Marquer comme non terminée
               </button>
             </div>
+          ) : lesson.kind === "quiz" ? (
+            <p className={styles.hint}>Réussissez le quiz pour terminer la leçon.</p>
           ) : (
             <Button
               pending={completion.isPending}

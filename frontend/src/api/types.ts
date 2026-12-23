@@ -56,7 +56,7 @@ export interface PasswordResetConfirm {
 
 // --- Learning domain (app/schemas/course.py, media.py) ----------------------
 
-export type LessonKind = "video" | "document" | "text";
+export type LessonKind = "video" | "document" | "text" | "quiz";
 export type CourseStatus = "draft" | "published" | "archived";
 export type CatalogueSort = "relevance" | "recent" | "title";
 
@@ -163,6 +163,8 @@ export interface LessonDetail {
   resume_position_seconds: number | null;
   /** "Was this lesson useful?": true, false, or no answer. */
   feedback: boolean | null;
+  /** Quiz lessons only. */
+  quiz: QuizView | null;
 }
 
 /** A temporary signed address of a lesson's file in object storage. */
@@ -191,4 +193,186 @@ export interface WatchState {
   last_position_seconds: number;
   completed: boolean;
   course_progress: CourseProgress | null;
+}
+
+// --- Quizzes (app/schemas/quiz.py) ------------------------------------------
+
+export interface QuizView {
+  pass_percent: number;
+  questions: {
+    id: string;
+    prompt: string;
+    multiple: boolean;
+    options: { id: string; text: string }[];
+  }[];
+  attempts: number;
+  best_percent: number | null;
+  passed: boolean;
+}
+
+export interface QuizResult {
+  score: number;
+  max_score: number;
+  percent: number;
+  pass_percent: number;
+  passed: boolean;
+  /** False when an author tries their own quiz. */
+  recorded: boolean;
+  questions: {
+    question_id: string;
+    correct: boolean;
+    selected: string[];
+    correct_options: string[];
+    explanation: string;
+  }[];
+  attempts: number;
+  best_percent: number | null;
+  course_progress: CourseProgress | null;
+}
+
+export interface QuizOptionEdit {
+  text: string;
+  correct: boolean;
+}
+
+export interface QuizQuestionEdit {
+  prompt: string;
+  explanation: string;
+  multiple: boolean;
+  options: QuizOptionEdit[];
+}
+
+export interface QuizEdit {
+  pass_percent: number;
+  questions: QuizQuestionEdit[];
+}
+
+export interface StudioQuiz {
+  lesson_id: string;
+  pass_percent: number;
+  questions: (QuizQuestionEdit & { id: string; options: (QuizOptionEdit & { id: string })[] })[];
+  attempt_count: number;
+}
+
+// --- Studio (app/schemas/course.py, media.py) ----------------------------------
+
+export interface StudioLesson {
+  id: string;
+  title: string;
+  kind: LessonKind;
+  position: number;
+  body: string;
+  duration_seconds: number | null;
+  estimated_minutes: number | null;
+  updated_at: string;
+  media: MediaInfo | null;
+  pass_percent: number | null;
+}
+
+export interface StudioModule {
+  id: string;
+  title: string;
+  description: string;
+  position: number;
+  lessons: StudioLesson[];
+}
+
+export interface StudioCourse {
+  id: string;
+  slug: string;
+  title: string;
+  summary: string;
+  description: string;
+  topic: string;
+  level: LearnerLevel;
+  tags: string[];
+  status: CourseStatus;
+  owner: UserPublic;
+  published_at: string | null;
+  created_at: string;
+  updated_at: string;
+  modules: StudioModule[];
+  enrollment_count: number;
+  /** False once published: modules, lessons and the course can no longer be deleted. */
+  structure_deletable: boolean;
+}
+
+export interface StudioCourseListItem {
+  id: string;
+  slug: string;
+  title: string;
+  status: CourseStatus;
+  owner: UserPublic;
+  lesson_count: number;
+  enrollment_count: number;
+  updated_at: string;
+}
+
+export interface CourseFields {
+  title: string;
+  summary: string;
+  description: string;
+  topic: string;
+  level: LearnerLevel;
+  tags: string[];
+}
+
+export interface UploadTicket {
+  asset_id: string;
+  upload_url: string;
+  fields: Record<string, string>;
+  expires_at: string;
+}
+
+// --- Analytics (app/schemas/analytics.py) -----------------------------------------
+
+export interface LessonStats {
+  id: string;
+  title: string;
+  kind: LessonKind;
+  order: number;
+  viewers: number;
+  completions: number;
+  completion_rate: number;
+  average_watched_percent: number | null;
+  useful: number;
+  not_useful: number;
+}
+
+export interface CourseAnalytics {
+  course_id: string;
+  title: string;
+  enrolled: number;
+  completed: number;
+  completion_rate: number;
+  average_progress: number;
+  active_learners_7_days: number;
+  active_learners_30_days: number;
+  favorites: number;
+  lessons: LessonStats[];
+}
+
+export interface Heatmap {
+  lesson_id: string;
+  duration_seconds: number;
+  bucket_seconds: number;
+  learners: number;
+  counts: number[];
+}
+
+export interface Overview {
+  users: number;
+  published_courses: number;
+  enrollments: number;
+  completed_enrollments: number;
+  active_users_7_days: number;
+  daily_activity: { day: string; active_users: number; events: number }[];
+  top_searches: { query: string; count: number; without_results: number }[];
+}
+
+// --- Administration (app/schemas/user.py) -----------------------------------------
+
+export interface AdminUser extends CurrentUser {
+  is_active: boolean;
+  updated_at: string;
 }

@@ -17,7 +17,18 @@ import { LessonPage } from "@/pages/LessonPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { MyCoursesPage } from "@/pages/MyCoursesPage";
 import { RegisterPage } from "@/pages/RegisterPage";
+import {
+  AdminDashboardPage,
+  AdminUsersPage,
+  CourseEditorPage,
+  CourseStatsPage,
+  Restricted,
+  StudioHomePage,
+} from "@/pages/restrictedPages";
 import { ResetPasswordPage } from "@/pages/ResetPasswordPage";
+
+const AUTHORS = ["instructor", "admin"] as const;
+const ADMINS = ["admin"] as const;
 
 export const routes: RouteObject[] = [
   {
@@ -71,6 +82,47 @@ export const routes: RouteObject[] = [
           <RequireAuth>
             <AccountPage />
           </RequireAuth>
+        ),
+      },
+      // Studio: instructors author their courses, administrators all of them.
+      {
+        path: "studio",
+        element: (
+          <Restricted roles={AUTHORS}>
+            <StudioHomePage />
+          </Restricted>
+        ),
+      },
+      {
+        path: "studio/cours/:courseId",
+        element: (
+          <Restricted roles={AUTHORS}>
+            <CourseEditorPage />
+          </Restricted>
+        ),
+      },
+      {
+        path: "studio/cours/:courseId/statistiques",
+        element: (
+          <Restricted roles={AUTHORS}>
+            <CourseStatsPage />
+          </Restricted>
+        ),
+      },
+      {
+        path: "admin",
+        element: (
+          <Restricted roles={ADMINS}>
+            <AdminDashboardPage />
+          </Restricted>
+        ),
+      },
+      {
+        path: "admin/utilisateurs",
+        element: (
+          <Restricted roles={ADMINS}>
+            <AdminUsersPage />
+          </Restricted>
         ),
       },
       { path: "*", element: <NotFoundPage /> },

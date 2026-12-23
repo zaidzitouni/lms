@@ -12,6 +12,7 @@ import type {
   MediaLink,
   MyCourse,
   Page,
+  QuizResult,
   WatchReport,
   WatchState,
 } from "./types";
@@ -71,3 +72,9 @@ export const myFavorites = (signal?: AbortSignal) =>
 
 export const setFeedback = (lessonId: string, useful: boolean | null) =>
   api.put<{ useful: boolean | null }>(`/lessons/${lessonId}/feedback`, { useful });
+
+/** Grade a quiz; enrolled learners get an attempt recorded. */
+export const submitQuiz = (
+  lessonId: string,
+  answers: { question_id: string; option_ids: string[] }[],
+) => api.post<QuizResult>(`/lessons/${lessonId}/quiz/attempts`, { answers });

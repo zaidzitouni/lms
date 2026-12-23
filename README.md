@@ -43,6 +43,13 @@ make web                 # in a second terminal: http://localhost:5173
 
 New to React? Read **[docs/react-primer.md](docs/react-primer.md)**.
 
+Who sees what: learners use the catalogue and *Mes cours*; instructors also
+get **Studio** (`/studio`) to write courses, upload videos and PDFs, build
+quizzes and read their course statistics; administrators also get
+**Administration** (`/admin`) for the platform dashboard, accounts and
+course ownership. To try the studio, promote an account in
+*Administration → Gérer les utilisateurs*.
+
 Upgrading an existing checkout from step 3 or earlier? Run
 `uv run scripts/upgrade_env_step4.py` once: it moves MinIO's root
 credentials to `MINIO_ROOT_*` and creates the backend's own key.
@@ -67,7 +74,7 @@ credentials to `MINIO_ROOT_*` and creates the backend's own key.
 | 5 | React foundations | done |
 | 6 | Learner interface (catalogue, courses, lesson reader, progress) | done |
 | 7 | Tracking and analytics (instrumented player, resume, favourites, feedback) | done |
-| 8 | Studio and administration (authoring, quizzes, accounts, dashboards) | |
+| 8 | Studio and administration (authoring, quizzes, accounts, dashboards) | done |
 | 9 | Recommender systems I (baselines, content-based) | |
 | 10 | Recommender systems II (collaborative, rules, hybrids) | |
 | 11 | Offline evaluation | |

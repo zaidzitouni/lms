@@ -103,6 +103,7 @@ export function lesson(overrides: Partial<LessonDetail> = {}): LessonDetail {
     watched_percent: null,
     resume_position_seconds: null,
     feedback: null,
+    quiz: null,
     ...overrides,
   };
 }

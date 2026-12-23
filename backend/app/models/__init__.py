@@ -24,6 +24,7 @@ from app.models.course import (
     LessonProgress,
 )
 from app.models.media import MediaAsset, MediaStatus
+from app.models.quiz import QuizAttempt, QuizOption, QuizQuestion
 from app.models.user import LearnerLevel, User, UserRole
 
 __all__ = [
@@ -44,6 +45,9 @@ __all__ = [
     "MediaAsset",
     "MediaStatus",
     "PasswordResetToken",
+    "QuizAttempt",
+    "QuizOption",
+    "QuizQuestion",
     "User",
     "UserRole",
     "VideoWatch",

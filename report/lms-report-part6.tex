@@ -153,14 +153,14 @@
   \author{Project Technical Report}%
 }
 \reportpart{6}{Tracking, Analytics and Administration}
-\date{Version 0.1 --- Step 7 (tracking and analytics)}
+\date{Version 0.2 --- Steps 7 and 8 (tracking, analytics, studio and administration)}
 
 \begin{document}
 \maketitle
 \thispagestyle{fancy}
 
 \begin{abstract}
-\noindent This part documents how the platform observes learning and what it does with the observations. Step~7 adds an append-only event log written by the services where actions happen, a measure of video watching built from segments reported by the player and merged on the server, automatic resume and completion, favourites and usefulness feedback, course indicators, a viewing heat map, a pseudonymised export, a retention period for raw events, and the learner's rights to obtain a copy of their data and to delete their account. These signals feed the recommenders of Parts~7 and~8. Step~8 will extend this part with the instructor studio and the administration interface, including the dashboards that display the indicators described here.
+\noindent This part documents how the platform observes learning and what it does with the observations. Step~7 adds an append-only event log written by the services where actions happen, a measure of video watching built from segments reported by the player and merged on the server, automatic resume and completion, favourites and usefulness feedback, course indicators, a viewing heat map, a pseudonymised export, a retention period for raw events, and the learner's rights to obtain a copy of their data and to delete their account. These signals feed the recommenders of Parts~7 and~8. Step~8 adds the people who act on these observations: optional quizzes, graded on the server; the instructor studio, where courses, files and quizzes are authored in the browser; dashboards that draw the indicators; and the administration of accounts and course ownership.
 \end{abstract}
 
 \setcounter{tocdepth}{2}
@@ -309,7 +309,7 @@ Logged-in users can bookmark a course from its page; favourites appear in ``Mes 
 Adding or removing a favourite twice records one event: the statements use \code{INSERT \ldots ON CONFLICT DO NOTHING RETURNING} and \code{DELETE \ldots RETURNING}, and an event is written only when a row is returned. A first version relied on the driver's row count, which SQLAlchemy reported as $-1$ (``unknown'') for this table, so repeated requests recorded duplicate events; the test of idempotency caught it, and all such statements now use \code{RETURNING}.
 
 % ==================================================================
-\section{Indicators}
+\section{Indicators}\label{sec:indicators-ref}
 \label{sec:indicators}
 % ==================================================================
 
@@ -414,7 +414,7 @@ The backend suite has 156 tests and the frontend 74. In Chrome, against the S3 e
 Besides the replayed StrictMode report and the row-count defect described above, the step met one more: SQLAlchemy~2.1 deprecated \code{Result.tuples()}, and the test configuration, which turns deprecation warnings from application code into errors, stopped the analytics tests until the calls were replaced.
 
 % ==================================================================
-\section{Compared with the Original}
+\section{Tracking Compared with the Original}
 % ==================================================================
 
 \begin{center}
@@ -435,6 +435,240 @@ Data rights & Administrator deletes a learner and all events & Learner downloads
 \end{tabularx}
 \end{center}
 
-Step~8 builds the screens on top of this part: the instructor studio for courses, files and quizzes, account administration, and dashboards showing the indicators and heat maps described here.
+The rest of this part, from step~8, adds the screens that turn these indicators into decisions.
+
+% ==================================================================
+\section{Scope of Step 8}
+% ==================================================================
+
+Until step~7 a course could be written only through the API: Swagger, a script, or \file{scripts/upload\_media.py}. Step~8 gives every role its interface and adds the last kind of lesson:
+
+\begin{itemize}
+  \item \textbf{Quizzes.} A fourth lesson kind, made of single- or multiple-choice questions, graded by the server. Passing completes the lesson.
+  \item \textbf{The studio.} Instructors create a course, arrange modules and lessons, write Markdown, upload videos and PDFs with a progress bar, write quizzes and publish, from the browser.
+  \item \textbf{Dashboards.} The indicators, drop-off table and heat map of Section~\ref{sec:indicators-ref} are drawn for each course; administrators get a platform overview.
+  \item \textbf{Administration.} Search accounts, change roles, deactivate accounts, and hand a course to another instructor.
+\end{itemize}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Module} & \textbf{Responsibility} \\
+\midrule
+\file{models/quiz.py} & \code{quiz\_questions}, \code{quiz\_options}, \code{quiz\_attempts} \\
+\file{schemas/quiz.py} & Authoring rules; learner views without answers; results \\
+\file{services/quizzes.py} & Saving a quiz, attaching it to a lesson, grading, recording attempts \\
+\file{services/studio.py} & Publication rule for quizzes; ownership transfer \\
+\file{frontend/src/api/studio.ts} & Studio, upload, analytics and administration calls \\
+\file{frontend/src/studio/queries.ts} & TanStack Query hooks, including the three-phase upload \\
+\file{frontend/src/pages/studio/} & Course list, course editor, statistics \\
+\file{frontend/src/pages/admin/} & Platform dashboard, account management \\
+\file{frontend/src/components/studio/} & Lesson editor, quiz editor, charts \\
+\file{frontend/src/components/learning/QuizPlayer.tsx} & Taking a quiz and reading the correction \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ==================================================================
+\section{Quizzes}
+% ==================================================================
+
+\subsection{Data model}
+
+A quiz is not a separate object: it is a lesson of kind \code{quiz} whose questions hang from it. Keeping it a lesson means it takes a place in the programme, counts towards progress, appears in the outline and in the drop-off table, and is reordered, renamed and published like any other lesson.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Table} & \textbf{Content} \\
+\midrule
+\code{lessons} & New kind \code{quiz}; new column \code{pass\_percent} (0--100, checked) \\
+\code{quiz\_questions} & Lesson (cascade), position, prompt, explanation, \code{multiple} \\
+\code{quiz\_options} & Question (cascade), position, text, \code{correct} \\
+\code{quiz\_attempts} & User, lesson, time, score, maximum, percent, \code{passed}, answers (JSONB) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+An attempt keeps the score it received and a copy of the answers, not references into the current questions. Authors may change a quiz that learners have already taken; the attempts stay true to what was graded at the time, and the ``best score'' shown to a learner does not move when the quiz is edited.
+
+The migration (\file{0006\_quizzes.py}) is the first to change the list of values of an existing enumeration. Part~2 stored enumerations as text checked by a \code{CHECK} constraint, and Alembic's autogenerate does not compare \code{CHECK} constraints, so the new values of \code{lessons.kind} and \code{learning\_events.event\_type} were written by hand: drop the constraint, recreate it with the longer list. The first attempt failed because the naming convention of Part~2 prefixes constraint names with \code{ck\_<table>\_}, and a name already carrying the prefix was prefixed twice; \code{op.f()} marks a name as final. The downgrade deletes quiz lessons and quiz events before restoring the shorter lists, since the old constraint would otherwise refuse the existing rows. Upgrade, downgrade, upgrade and \code{alembic check} were run one after the other on a copy of the development database.
+
+\subsection{Authoring rules}
+
+A quiz is saved whole: \code{PUT /api/studio/lessons/\{id\}/quiz} replaces the questions in one transaction. Validation lives in the Pydantic schema, so the API documentation shows it and the messages come back in French with the path of the faulty field:
+
+\begin{itemize}
+  \item each question has 2 to 8 options and at least one right answer;
+  \item a single-choice question has exactly one;
+  \item two options of a question may not be equal, ignoring case;
+  \item a quiz has at most 50 questions; the pass mark defaults to 70~\%.
+\end{itemize}
+
+An empty quiz can be saved, so authors can build the programme first, but it cannot be published: the publication rule of Part~4 gains a \code{quiz\_empty} case that names the lesson, as it already did for a video without a file.
+
+\subsection{Taking a quiz and grading}
+
+The lesson returned to a learner carries a \code{quiz} object with the questions and their options, but not which options are right: the answers reach the browser only with the correction. A learner who opens the developer tools finds nothing to copy.
+
+Grading happens on the server and is deliberately simple: a question is right when the set of options chosen equals the set of right options, and the score is the number of right questions. Partial credit for multiple-choice questions was considered and rejected: it rewards ticking everything, and its rules are hard to explain to a learner in one sentence. Option identifiers that do not belong to the question are ignored rather than refused, so a quiz edited while a learner is answering produces a fair grade instead of an error.
+
+\begin{lstlisting}[style=py,caption={The core of grading (\file{services/quizzes.py}, simplified).}]
+for question in questions:
+    right = {option.id for option in question.options if option.correct}
+    valid = {option.id for option in question.options}
+    chosen = set(answers.get(question.id, ())) & valid
+    correct = chosen == right
+    score += correct
+percent = score * 100 // len(questions)  # rounded down
+passed = percent >= lesson.pass_percent
+\end{lstlisting}
+
+For an enrolled learner the attempt is stored, a \code{quiz\_submitted} event is written to the log of step~7, and a passing attempt completes the lesson through the same function as the ``Marquer comme terminée'' button, marked as automatic like video completion. Authors and administrators previewing their course are graded too, so they can test their questions, but nothing is recorded; the result says so.
+
+% ==================================================================
+\section{The Studio}
+% ==================================================================
+
+\subsection{Screens}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Address} & \textbf{Screen} \\
+\midrule
+\code{/studio} & The instructor's courses (all courses for an administrator); creation form \\
+\code{/studio/cours/:id} & Course editor: status, details, owner, programme, lesson editor \\
+\code{/studio/cours/:id?lecon=:lessonId} & The same, with one lesson open for editing \\
+\code{/studio/cours/:id/statistiques} & Indicators, lesson-by-lesson table, heat map, export \\
+\code{/admin} & Platform overview \\
+\code{/admin/utilisateurs?q=\&role=\&page=} & Accounts \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The open lesson and the account filters are in the address, not only in component state: a reload, a bookmark or the ``back'' button returns to the same view. The header shows ``Studio'' to instructors and administrators and ``Administration'' to administrators. The routes are guarded by \code{RequireAuth} with a list of roles; this hides screens, it does not protect data, which the API already refuses to the wrong roles.
+
+\subsection{One pattern for every change}
+
+Every studio endpoint that changes a course, from renaming a module to removing a file, answers with the whole course as the studio sees it. The frontend uses this with a single mutation hook:
+
+\begin{lstlisting}[style=ts,caption={\file{studio/queries.ts}: one hook for all structural changes.}]
+export function useStudioAction() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (call: () => Promise<StudioCourse>) => call(),
+    onSuccess: (course) => storeCourse(client, course),
+  });
+}
+
+// In a component:
+action.mutate(() => studio.reorderLessons(module.id, ids));
+\end{lstlisting}
+
+\code{storeCourse} puts the answer in the cache, so the editor redraws from what the server actually saved, and marks the catalogue and public course pages as stale. There is no optimistic update here: unlike a favourite star, a structural change can be refused (a course already published, a file missing), and showing the server's state avoids an editor that briefly lies.
+
+Errors are shown where the action is. A refused publication names the lesson to fix, in French; the message is cleared as soon as the course or one of its lessons changes, so it never outlives the problem. Once a course has been published, the editor hides every delete button and says why: learners' progress refers to those lessons. Reordering uses arrow buttons rather than drag and drop, which keyboard and screen-reader users can operate and tests can click.
+
+\subsection{Lesson editor}
+
+The lesson editor adapts to the kind. Every lesson has a title, an estimated duration and a Markdown body, with a preview that uses the same lazily loaded renderer as the learner's page, so what the author sees is what the learner gets. Video and document lessons add a file field, quiz lessons the quiz editor. The editor is mounted with \code{key=\{lesson.id\}}: switching lessons starts a fresh form initialised from that lesson, which is simpler and safer than synchronising form state with an effect.
+
+\subsection{Uploading from the browser}
+
+Part~4 designed uploads so that files never pass through the API: the API signs a form, the browser posts the file straight to MinIO, then the API opens the object to check it really is an MP4 or a PDF. The studio drives these three phases and shows each one.
+
+\begin{lstlisting}[style=ts,caption={\file{studio/queries.ts}: the three phases of an upload.}]
+setPhase("preparing");
+const ticket = await studio.requestUpload(lessonId, file);
+setPhase("sending");
+await studio.uploadToStorage(ticket, file, setProgress, signal);
+setPhase("verifying");
+storeCourse(client, await studio.completeUpload(ticket.asset_id));
+setPhase("done");
+\end{lstlisting}
+
+The second phase uses \code{XMLHttpRequest} rather than \code{fetch}: \code{fetch} still offers no progress for request bodies, and a one-gigabyte video without a progress bar looks like a frozen page. The form fields signed by the API are appended first and the file last, as S3 requires. The upload can be cancelled; an abandoned upload leaves at most an object that the cleanup command of Part~4 removes.
+
+Because the browser posts to the storage server, a different origin from the page, the storage must allow it (CORS). MinIO answers cross-origin requests by default; the S3 emulator used in tests needed an explicit bucket rule, which the end-to-end script sets. A deployment behind a stricter proxy must allow \code{POST} from the site's origin to the bucket.
+
+\subsection{Quiz editor}
+
+The quiz is edited locally and saved in one request, matching the API. Radio buttons mark the right answer of a single-choice question, checkboxes those of a multiple-choice one; ticking a right answer in single-choice mode unticks the others, so the most common mistake cannot be made. The other rules are left to the server, which is their only authority: its field paths, such as \code{questions.1.options.0.text}, are turned into ``Question~2, réponse~1, texte~: \ldots'' so the author knows where to look. When learners have already taken the quiz, the editor says how many attempts exist and that they will be kept.
+
+% ==================================================================
+\section{Dashboards}
+% ==================================================================
+
+The course statistics page shows the indicators of step~7 as tiles, a lesson-by-lesson table where a bar visualises the completion rate (a sudden drop between two lessons shows where learners give up), and the heat map of a chosen video. The administrators' overview adds accounts, published courses, enrolments, a daily activity chart and the most frequent searches, flagging those that never return a result: a topic the catalogue does not cover yet.
+
+The two charts are drawn as SVG by about 160 lines of React. A charting library would weigh more than the whole studio for two bar charts, and hand-drawn SVG is easy to make accessible: each chart has a \code{<title>}, every bar a tooltip, and a caption states the conclusion in words, for example ``Passage le plus regardé vers 0:25~; moins de la moitié des spectateurs à partir de 1:40''. The API lists only days that had activity; the chart fills the thirty days with zeros, otherwise a single busy day would stretch across the whole width (a defect seen in the browser test and fixed with a unit test).
+
+The CSV export is a plain link. The browser downloads the file with the session cookie, and the API streams it, so even a large export uses no memory in the page.
+
+% ==================================================================
+\section{Administration}
+% ==================================================================
+
+The accounts page searches by name or address, filters by role and pages through results. Changing a role or deactivating an account takes effect at once. An administrator cannot change their own role or deactivate their own account, so the platform cannot be left without an administrator by mistake; the interface disables those controls and the API refuses them anyway (409).
+
+Courses belong to one instructor, who alone (with administrators) may edit them. When an instructor leaves, an administrator gives the course to someone else with \code{PUT /api/studio/courses/\{id\}/owner}. The new owner must be an active instructor or administrator; anyone else is refused with a French message. The editor offers the choice as a list of active instructors and administrators, visible to administrators only.
+
+The studio and administration screens are loaded on demand with \code{React.lazy}: most visitors are learners and never download them. The main bundle went from 451 to 414~kB (129~kB compressed); the course editor, the largest studio screen, is an 18~kB chunk.
+
+% ==================================================================
+\section{API Additions of Step 8}
+% ==================================================================
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}llX@{}}
+\toprule
+\textbf{Method} & \textbf{Path} & \textbf{Purpose} \\
+\midrule
+GET & \code{/api/studio/lessons/\{id\}/quiz} & Quiz with right answers and attempt count (author) \\
+PUT & \code{/api/studio/lessons/\{id\}/quiz} & Replace the questions and the pass mark \\
+POST & \code{/api/lessons/\{id\}/quiz/attempts} & Grade answers; record the attempt of an enrolled learner \\
+PUT & \code{/api/studio/courses/\{id\}/owner} & Transfer a course (administrator) \\
+GET & \code{/api/lessons/\{id\}} & Now includes \code{quiz} for quiz lessons, without answers \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+The screens otherwise use endpoints of Parts~3, 4 and~6: the studio routes for structure and files, \code{/api/analytics/\ldots} for dashboards and \code{/api/admin/users} for accounts.
+
+% ==================================================================
+\section{Verification of Step 8}
+% ==================================================================
+
+The backend suite has 169 tests: thirteen new ones cover authoring, each authoring rule, answers hidden from learners, grading, unknown options, an author's unrecorded try, editing a quiz without losing attempts, the publication rule, quiz requests on other lesson kinds, and ownership transfer. Static checks now include the tests themselves in \code{mypy}, which found a few loose annotations. The frontend has 90 tests: creating a course, the French publication refusal, reordering, the absence of delete buttons after publication, the Markdown preview, an upload through a fake \code{XMLHttpRequest} (checking that the file is the last field), the single-answer behaviour and error paths of the quiz editor, taking a quiz, an author's try, the statistics page, the overview and account management.
+
+In Chrome, against the API and the S3 emulator, an instructor created a course, added a module and three lessons, and was refused publication with ``La leçon «~Qu'est-ce que SQL~?~» n'a pas encore de contenu''. She wrote the text with the preview, uploaded an 8-second video (787.6~KB, duration read as 0:08 by the verification step), and wrote a two-question quiz; a deliberately duplicated answer was refused with ``Question~2~: Deux réponses d'une même question sont identiques''. The course then published. A new learner enrolled, scored 0~\% with the correction and explanations shown, retried, scored 100~\%, and the lesson completed itself; after a reload the page showed ``Meilleur score~: 100~\% en 2~tentatives''. The instructor's statistics showed the learner, and an administrator promoted the learner to instructor and transferred the course to them. The editor fitted a 390-pixel phone screen without horizontal scrolling.
+
+% ==================================================================
+\section{Studio and Administration Compared with the Original}
+% ==================================================================
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+\textbf{Aspect} & \textbf{Original} & \textbf{Rebuilt} \\
+\midrule
+Authors & Administrators only & Instructors for their courses; administrators for all \\
+Structure & Courses and flat resources & Modules and ordered lessons; deletion locked after publication \\
+Files & Sent through the API to storage & Sent by the browser to storage with a signed form, progress and verification \\
+Assessment & None & Quizzes graded on the server; passing completes the lesson \\
+Publication & No check & Rules naming the lesson to fix \\
+Accounts & Administrators create learners & Self-registration; administrators change roles and deactivate \\
+Dashboards & Per-resource metrics & Course indicators, drop-off, heat map, overview, searches without results \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+With step~8 the platform is complete as a learning management system. Parts~7 and~8 turn to its purpose in this project: recommending what each learner should study next, from the catalogue, the events and the feedback gathered so far.
 
 \end{document}

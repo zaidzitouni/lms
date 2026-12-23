@@ -76,6 +76,16 @@ function Header() {
               Mes cours
             </NavLink>
           )}
+          {(user?.role === "instructor" || user?.role === "admin") && (
+            <NavLink to="/studio" className={navClass}>
+              Studio
+            </NavLink>
+          )}
+          {user?.role === "admin" && (
+            <NavLink to="/admin" className={navClass}>
+              Administration
+            </NavLink>
+          )}
         </nav>
 
         <div className={styles.account}>

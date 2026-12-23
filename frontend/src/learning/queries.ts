@@ -222,3 +222,37 @@ export function useWatchReporter(lesson: Pick<LessonDetail, "id" | "course">) {
     }
   };
 }
+
+/**
+ * Submit a quiz. The lesson in the cache takes the new attempt count and
+ * best score at once; passing completes the lesson, so the course outline
+ * and "my courses" refresh too.
+ */
+export function useSubmitQuiz(lesson: Pick<LessonDetail, "id" | "course">) {
+  const client = useQueryClient();
+  const lessonKey = keys.lesson(lesson.id);
+  return useMutation({
+    mutationFn: (answers: { question_id: string; option_ids: string[] }[]) =>
+      learning.submitQuiz(lesson.id, answers),
+    onSuccess: (result) => {
+      if (!result.recorded) return;
+      const before = client.getQueryData<LessonDetail>(lessonKey);
+      if (before?.quiz) {
+        client.setQueryData<LessonDetail>(lessonKey, {
+          ...before,
+          completed: result.passed ? true : before.completed,
+          quiz: {
+            ...before.quiz,
+            attempts: result.attempts,
+            best_percent: result.best_percent,
+            passed: before.quiz.passed || result.passed,
+          },
+        });
+      }
+      return Promise.all([
+        client.invalidateQueries({ queryKey: keys.course(lesson.course.slug) }),
+        client.invalidateQueries({ queryKey: keys.myCourses }),
+      ]);
+    },
+  });
+}

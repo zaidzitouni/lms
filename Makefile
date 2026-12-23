@@ -71,7 +71,7 @@ test: ## Run the backend test suite
 	$(BACKEND) uv run pytest
 
 lint: ## Static checks: ruff (lint + format) and mypy
-	$(BACKEND) uv run ruff check . && uv run ruff format --check . && uv run mypy app
+	$(BACKEND) uv run ruff check . && uv run ruff format --check . && uv run mypy app tests
 
 format: ## Auto-format and auto-fix the backend code
 	$(BACKEND) uv run ruff format . && uv run ruff check --fix .

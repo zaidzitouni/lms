@@ -175,7 +175,27 @@ and spacing are CSS variables in `src/styles/global.css` (`var(--color-primary)`
 - In the browser's Network tab, filter on `watch` to see the reports and
   the server's answer (seconds watched, percentage, completion).
 
-## 12. Everyday commands
+## 12. The studio and administration (step 8)
+
+- **One hook for every change** (`src/studio/queries.ts`,
+  `useStudioAction`): each studio endpoint answers with the whole course,
+  which is put in the cache, so the editor always redraws from what the
+  server saved.
+- **Uploads with a progress bar** use `XMLHttpRequest`, because `fetch`
+  cannot report upload progress. The browser posts the file straight to
+  MinIO with a form signed by the API, then asks the API to verify it.
+  MinIO accepts these cross-origin posts by default.
+- **Code splitting**: the studio and administration pages are loaded with
+  `React.lazy` only when someone opens them (`src/pages/restrictedPages.tsx`).
+  In the Network tab you will see files such as `CourseEditorPage-….js`
+  arrive the first time you open the studio.
+- **`key` to reset a component**: the lesson editor is rendered with
+  `key={lesson.id}`, so opening another lesson starts a fresh form instead
+  of carrying the previous lesson's text.
+- **Charts** are plain SVG drawn by React (`src/components/studio/Charts.tsx`),
+  each with a title and a caption that states the conclusion in words.
+
+## 13. Everyday commands
 
 ```sh
 make web-install   # once, and after package.json changes (npm ci)

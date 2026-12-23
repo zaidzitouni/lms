@@ -12,7 +12,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, status
 
-from app.api.deps import DbSession, SettingsDep, StaffUser, StorageDep, require_roles
+from app.api.deps import AdminUser, DbSession, SettingsDep, StaffUser, StorageDep, require_roles
 from app.api.responses import error_responses
 from app.models.course import CourseStatus
 from app.models.user import UserRole
@@ -24,13 +24,15 @@ from app.schemas.course import (
     LessonUpdate,
     ModuleCreate,
     ModuleUpdate,
+    OwnerChange,
     Reorder,
     StatusChange,
     StudioCourse,
     StudioCourseListItem,
 )
 from app.schemas.media import UploadRequest, UploadTicket
-from app.services import media, studio
+from app.schemas.quiz import QuizEdit, StudioQuiz
+from app.services import media, quizzes, studio
 
 router = APIRouter(
     prefix="/studio",
@@ -218,3 +220,32 @@ async def remove_media(
     lesson_id: uuid.UUID, user: StaffUser, db: DbSession, storage: StorageDep
 ) -> StudioCourse:
     return await media.remove_media(db, storage, user, lesson_id)
+
+
+# --- Quizzes ------------------------------------------------------------------
+
+
+@router.get("/lessons/{lesson_id}/quiz", summary="A quiz with its answers", responses=NOT_FOUND)
+async def get_quiz(lesson_id: uuid.UUID, user: StaffUser, db: DbSession) -> StudioQuiz:
+    return await quizzes.studio_quiz(db, user, lesson_id)
+
+
+@router.put("/lessons/{lesson_id}/quiz", summary="Replace a quiz's questions", responses=NOT_FOUND)
+async def save_quiz(
+    lesson_id: uuid.UUID, data: QuizEdit, user: StaffUser, db: DbSession
+) -> StudioQuiz:
+    return await quizzes.save_quiz(db, user, lesson_id, data)
+
+
+# --- Ownership (administrators) --------------------------------------------------
+
+
+@router.put(
+    "/courses/{course_id}/owner",
+    summary="Give a course to another instructor (administrators)",
+    responses=NOT_FOUND,
+)
+async def change_owner(
+    course_id: uuid.UUID, data: OwnerChange, admin: AdminUser, db: DbSession
+) -> StudioCourse:
+    return await studio.transfer_ownership(db, admin, course_id, data.owner_id)

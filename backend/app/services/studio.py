@@ -41,6 +41,7 @@ from app.models.course import (
     LessonKind,
 )
 from app.models.media import MediaAsset
+from app.models.quiz import QuizQuestion
 from app.models.user import User, UserRole
 from app.schemas.course import (
     CourseCreate,
@@ -239,7 +240,7 @@ async def update_course(
     return await get_course(db, user, course.id)
 
 
-def _ensure_publishable(course: Course) -> None:
+def _ensure_publishable(course: Course, quiz_questions: dict[uuid.UUID, int]) -> None:
     lessons = catalog.lessons_in_order(course)
     if not lessons:
         raise ConflictError(messages.COURSE_EMPTY, code="course_empty")
@@ -248,11 +249,13 @@ def _ensure_publishable(course: Course) -> None:
             raise ConflictError(
                 messages.TEXT_LESSON_EMPTY.format(title=lesson.title), code="lesson_empty"
             )
-        if lesson.kind is not LessonKind.TEXT and lesson.media is None:
+        if lesson.kind in (LessonKind.VIDEO, LessonKind.DOCUMENT) and lesson.media is None:
             raise ConflictError(
                 messages.LESSON_MEDIA_MISSING.format(title=lesson.title),
                 code="lesson_media_missing",
             )
+        if lesson.kind is LessonKind.QUIZ and not quiz_questions.get(lesson.id):
+            raise ConflictError(messages.QUIZ_EMPTY.format(title=lesson.title), code="quiz_empty")
 
 
 async def change_status(
@@ -265,7 +268,12 @@ async def change_status(
         raise ConflictError(messages.INVALID_STATUS_TRANSITION, code="invalid_transition")
 
     if new_status is CourseStatus.PUBLISHED:
-        _ensure_publishable(course)
+        quiz_ids = [
+            lesson.id
+            for lesson in catalog.lessons_in_order(course)
+            if lesson.kind is LessonKind.QUIZ
+        ]
+        _ensure_publishable(course, await _question_counts(db, quiz_ids))
         course.published_at = course.published_at or utcnow()
     elif new_status is CourseStatus.DRAFT and await _enrollment_count(db, course.id):
         raise ConflictError(messages.UNPUBLISH_WITH_LEARNERS, code="has_learners")
@@ -273,6 +281,39 @@ async def change_status(
     course.status = new_status
     await db.commit()
     return await get_course(db, user, course.id)
+
+
+async def transfer_ownership(
+    db: AsyncSession, admin: User, course_id: uuid.UUID, owner_id: uuid.UUID
+) -> StudioCourse:
+    """Give a course to another instructor (administrators only, checked by the route).
+
+    Needed before an instructor's account can be deleted: a course always
+    has an owner.
+    """
+    course = await editable_course(db, admin, course_id)
+    owner = await db.get(User, owner_id)
+    if (
+        owner is None
+        or not owner.is_active
+        or owner.role not in (UserRole.INSTRUCTOR, UserRole.ADMIN)
+    ):
+        raise InvalidInputError(messages.OWNER_NOT_INSTRUCTOR, code="invalid_owner")
+    course.owner_id = owner.id
+    await db.commit()
+    return await get_course(db, admin, course.id)
+
+
+async def _question_counts(db: AsyncSession, lesson_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
+    """Number of questions per quiz lesson (for the publication check)."""
+    if not lesson_ids:
+        return {}
+    rows = await db.execute(
+        select(QuizQuestion.lesson_id, func.count())
+        .where(QuizQuestion.lesson_id.in_(lesson_ids))
+        .group_by(QuizQuestion.lesson_id)
+    )
+    return {lesson_id: count for lesson_id, count in rows.all()}
 
 
 async def delete_course(
