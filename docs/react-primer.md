@@ -195,7 +195,24 @@ and spacing are CSS variables in `src/styles/global.css` (`var(--color-primary)`
 - **Charts** are plain SVG drawn by React (`src/components/studio/Charts.tsx`),
   each with a title and a caption that states the conclusion in words.
 
-## 13. Everyday commands
+## 13. Recommendations and the lab (step 9)
+
+- **Keeping a list fresh**: the recommendations depend on your interests,
+  enrolments and favourites. The hooks that change those call
+  `invalidateQueries({ queryKey: ["recommendations"] })`, so the home page
+  asks the server again the next time it is shown (`src/recommendations/queries.ts`).
+- **Clicks that survive navigation**: opening a recommended course sends
+  `POST /api/recommendations/clicks` with `keepalive`, like the video reports
+  of step 7, because the click also leaves the page.
+- **A form drawn from data**: the lab's parameter fields are generated from
+  each algorithm's declaration sent by the API (label, help, bounds, choices),
+  so adding a parameter in Python adds the field in the browser.
+- **Controlled number fields**: a field whose value is a number cannot show
+  an empty or half-typed value ("0,"). `NumberInput`
+  (`src/components/lab/ParameterFields.tsx`) keeps the typed text in its own
+  state and tells the parent only about valid numbers.
+
+## 14. Everyday commands
 
 ```sh
 make web-install   # once, and after package.json changes (npm ci)

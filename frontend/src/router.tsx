@@ -19,6 +19,7 @@ import { MyCoursesPage } from "@/pages/MyCoursesPage";
 import { RegisterPage } from "@/pages/RegisterPage";
 import {
   AdminDashboardPage,
+  AdminAlgorithmsPage,
   AdminUsersPage,
   CourseEditorPage,
   CourseStatsPage,
@@ -114,6 +115,14 @@ export const routes: RouteObject[] = [
         element: (
           <Restricted roles={ADMINS}>
             <AdminDashboardPage />
+          </Restricted>
+        ),
+      },
+      {
+        path: "admin/algorithmes",
+        element: (
+          <Restricted roles={ADMINS}>
+            <AdminAlgorithmsPage />
           </Restricted>
         ),
       },

@@ -12,6 +12,7 @@
 }
 
 .question {
+  min-width: 0; /* a fieldset otherwise grows to its widest line */
   margin: 0 0 var(--space-4);
   padding: var(--space-4);
   background: var(--color-surface);

@@ -50,6 +50,23 @@ quizzes and read their course statistics; administrators also get
 course ownership. To try the studio, promote an account in
 *Administration → Gérer les utilisateurs*.
 
+Recommendations: learners see *Recommandé pour vous* on their home page and
+*Cours similaires* on each course page. Administrators study the 13
+algorithms in **Administration → Algorithmes de recommandation**: read how
+each works and its source code, run it on a made-up learner, and choose the
+one learners get. `make seed` loads 14 published demo courses.
+
+The three sentence-embedding algorithms need an optional install (PyTorch
+CPU + Sentence Transformers, about 200 MB, then a 470 MB model downloaded
+on first preparation):
+
+```sh
+make install-semantic    # then restart the API (make api)
+```
+
+and then *Préparer le modèle* in the lab. Without it they fall back to
+popularity and say why.
+
 Upgrading an existing checkout from step 3 or earlier? Run
 `uv run scripts/upgrade_env_step4.py` once: it moves MinIO's root
 credentials to `MINIO_ROOT_*` and creates the backend's own key.
@@ -75,7 +92,7 @@ credentials to `MINIO_ROOT_*` and creates the backend's own key.
 | 6 | Learner interface (catalogue, courses, lesson reader, progress) | done |
 | 7 | Tracking and analytics (instrumented player, resume, favourites, feedback) | done |
 | 8 | Studio and administration (authoring, quizzes, accounts, dashboards) | done |
-| 9 | Recommender systems I (baselines, content-based) | |
+| 9 | Recommender systems I (baselines, content-based) | done |
 | 10 | Recommender systems II (collaborative, rules, hybrids) | |
 | 11 | Offline evaluation | |
 | 12 | Hardening, deployment, final report | |

@@ -21,6 +21,9 @@ export const CourseStatsPage = lazy(() =>
 export const AdminDashboardPage = lazy(() =>
   import("@/pages/admin/AdminDashboardPage").then((m) => ({ default: m.AdminDashboardPage })),
 );
+export const AdminAlgorithmsPage = lazy(() =>
+  import("@/pages/admin/AdminAlgorithmsPage").then((m) => ({ default: m.AdminAlgorithmsPage })),
+);
 export const AdminUsersPage = lazy(() =>
   import("@/pages/admin/AdminUsersPage").then((m) => ({ default: m.AdminUsersPage })),
 );

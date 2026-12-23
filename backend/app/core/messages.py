@@ -166,3 +166,10 @@ MEDIA_REQUIRED: Final = (
     "Ce cours a été publié : la leçon doit garder un fichier. Remplacez-le plutôt "
     "que de le supprimer."
 )
+
+# --- Recommendations ---------------------------------------------------------------
+RECOMMENDER_NOT_FOUND: Final = "Algorithme de recommandation inconnu."
+RECOMMENDER_MODEL_NOT_READY: Final = (
+    "Le modèle sémantique doit être prêt avant de choisir cet algorithme pour la plateforme."
+)
+RECOMMENDER_HISTORY_UNKNOWN: Final = "Un des cours de l’historique n’est pas publié."

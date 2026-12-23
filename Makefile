@@ -3,7 +3,7 @@
 
 .DEFAULT_GOAL := help
 .PHONY: help doctor up down ps logs storage-setup storage-check reset-data \
-        install api migrate migration admin seed media-cleanup events-purge db-shell test lint format check \
+        install install-semantic api migrate migration admin seed media-cleanup events-purge db-shell test lint format check \
         web-install web web-build web-test web-lint web-format check-all
 
 BACKEND := cd backend &&
@@ -44,7 +44,14 @@ db-shell: ## Open psql on the development database
 # --- Backend ----------------------------------------------------------------
 
 install: ## Install/update Python dependencies (uv workspace)
-	uv sync
+	@# --inexact keeps the optional semantic packages (make install-semantic).
+	uv sync --inexact
+
+install-semantic: ## Optional: PyTorch (CPU) + Sentence Transformers for the embedding recommenders
+	@# PyTorch from its CPU-only index: ~200 MB instead of several GB of CUDA libraries.
+	uv pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.9"
+	uv pip install "sentence-transformers>=5.1"
+	@echo "Restart the API, then prepare the model in Administration → Algorithmes."
 
 api: ## Run the API with auto-reload on http://127.0.0.1:8000
 	$(BACKEND) uv run uvicorn app.main:create_app --factory --reload --host 127.0.0.1 --port 8000

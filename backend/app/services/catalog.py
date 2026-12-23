@@ -22,7 +22,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from sqlalchemy import ColumnElement, Subquery, exists, func, or_, select
+from sqlalchemy import ColumnElement, Select, Subquery, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -186,6 +186,22 @@ async def list_published(
 
     total = await db.scalar(select(func.count()).select_from(Course).where(*conditions)) or 0
 
+    statement = _summary_statement(viewer).where(*conditions)
+    sort = filters.sort or ("relevance" if rank is not None else "recent")
+    if sort == "relevance" and rank is not None:
+        statement = statement.order_by(rank.desc(), Course.published_at.desc(), Course.id)
+    elif sort == "title":
+        statement = statement.order_by(func.lms_unaccent(func.lower(Course.title)), Course.id)
+    else:
+        statement = statement.order_by(Course.published_at.desc().nulls_last(), Course.id)
+
+    rows = (await db.execute(statement.offset(offset).limit(limit))).all()
+    items = [_summary(row, viewer) for row in rows]
+    return items, total
+
+
+def _summary_statement(viewer: User | None) -> Select[Any]:
+    """Courses with the counts a card shows, and the viewer's flags."""
     modules, lessons = _stats_subqueries()
     viewer_columns = (
         [
@@ -204,35 +220,36 @@ async def list_published(
         func.coalesce(lessons.c.video_seconds, 0),
         func.coalesce(lessons.c.estimated_minutes, 0),
     ]
-    statement = (
+    return (
         select(*columns, *viewer_columns)
         .outerjoin(modules, modules.c.course_id == Course.id)
         .outerjoin(lessons, lessons.c.course_id == Course.id)
         .options(selectinload(Course.owner))
-        .where(*conditions)
     )
 
-    sort = filters.sort or ("relevance" if rank is not None else "recent")
-    if sort == "relevance" and rank is not None:
-        statement = statement.order_by(rank.desc(), Course.published_at.desc(), Course.id)
-    elif sort == "title":
-        statement = statement.order_by(func.lms_unaccent(func.lower(Course.title)), Course.id)
-    else:
-        statement = statement.order_by(Course.published_at.desc().nulls_last(), Course.id)
 
-    rows = (await db.execute(statement.offset(offset).limit(limit))).all()
-    items = [
-        CourseSummary(
-            **course_fields(row[0]),
-            module_count=row[1],
-            lesson_count=row[2],
-            total_minutes=total_minutes(row[3], row[4]),
-            enrolled=bool(row[5]) if viewer is not None else None,
-            favorite=bool(row[6]) if viewer is not None else None,
-        )
-        for row in rows
-    ]
-    return items, total
+def _summary(row: Sequence[Any], viewer: User | None) -> CourseSummary:
+    return CourseSummary(
+        **course_fields(row[0]),
+        module_count=row[1],
+        lesson_count=row[2],
+        total_minutes=total_minutes(row[3], row[4]),
+        enrolled=bool(row[5]) if viewer is not None else None,
+        favorite=bool(row[6]) if viewer is not None else None,
+    )
+
+
+async def published_summaries(
+    db: AsyncSession, viewer: User | None, course_ids: list[uuid.UUID]
+) -> list[CourseSummary]:
+    """Cards of these published courses, in the order given (others skipped)."""
+    if not course_ids:
+        return []
+    statement = _summary_statement(viewer).where(
+        Course.id.in_(course_ids), Course.status == CourseStatus.PUBLISHED
+    )
+    found = {row[0].id: _summary(row, viewer) for row in (await db.execute(statement)).all()}
+    return [found[course_id] for course_id in course_ids if course_id in found]
 
 
 async def list_topics(db: AsyncSession) -> list[str]:

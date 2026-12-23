@@ -53,6 +53,8 @@ class EventType(StrEnum):
     LESSON_FEEDBACK = "lesson_feedback"
     CATALOGUE_SEARCHED = "catalogue_searched"
     QUIZ_SUBMITTED = "quiz_submitted"
+    RECOMMENDATIONS_SHOWN = "recommendations_shown"
+    RECOMMENDATION_CLICKED = "recommendation_clicked"
 
 
 class LearningEvent(Base):
@@ -70,7 +72,9 @@ class LearningEvent(Base):
     occurred_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), index=True, nullable=False
     )
-    type: Mapped[EventType] = mapped_column(enum_column(EventType, "event_type"), nullable=False)
+    type: Mapped[EventType] = mapped_column(
+        enum_column(EventType, "event_type", length=40), nullable=False
+    )
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     course_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("courses.id", ondelete="CASCADE")

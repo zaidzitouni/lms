@@ -23,14 +23,27 @@ export function CourseFacts({ course }: { course: CourseSummary }) {
  * a link: screen readers then announce one clear link per card instead of a
  * long one made of every text in the card.
  */
-export function CourseCard({ course, footer }: { course: CourseSummary; footer?: ReactNode }) {
+export function CourseCard({
+  course,
+  footer,
+  heading = "h2",
+  onOpen,
+}: {
+  course: CourseSummary;
+  footer?: ReactNode;
+  /** `h3` when the cards sit under a section heading (`h2`). */
+  heading?: "h2" | "h3";
+  /** Called when the learner opens the course from this card. */
+  onOpen?: () => void;
+}) {
+  const Heading = heading;
   return (
     <article className={styles.card}>
-      <h2 className={`${styles.title} ${course.enrolled ? styles.withBadge : ""}`}>
-        <Link to={`/cours/${course.slug}`} className={styles.link}>
+      <Heading className={`${styles.title} ${course.enrolled ? styles.withBadge : ""}`}>
+        <Link to={`/cours/${course.slug}`} className={styles.link} onClick={onOpen}>
           {course.title}
         </Link>
-      </h2>
+      </Heading>
       {course.enrolled && <span className={styles.badge}>Inscrit</span>}
       <p className={styles.summary}>{course.summary}</p>
       <CourseFacts course={course} />

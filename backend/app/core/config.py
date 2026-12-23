@@ -130,6 +130,15 @@ class Settings(BaseSettings):
     #: matched back to accounts.
     analytics_pseudonym_key: SecretStr = SecretStr(DEV_PSEUDONYM_KEY)
 
+    # --- Recommender systems --------------------------------------------------------
+    #: Sentence Transformers model of the embedding algorithms (optional
+    #: dependency, `make install-semantic`). Multilingual, 384 dimensions.
+    embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+    #: Exact model revision (a Hugging Face commit), so results are reproducible.
+    embedding_revision: str = "e8f8c211226b894fcb81acc59f3b34ba3efd5f42"
+    #: CPU threads given to the model.
+    embedding_threads: int = Field(default=2, ge=1, le=16)
+
     # --- Administrator bootstrap (used by `make admin`) -----------------------
     admin_email: str | None = None
     admin_password: SecretStr | None = None

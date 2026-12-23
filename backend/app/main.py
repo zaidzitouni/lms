@@ -25,6 +25,7 @@ from app.core.errors import install_exception_handlers
 from app.core.logging import configure_logging
 from app.core.rate_limit import SlidingWindowLimiter
 from app.core.storage import S3Storage
+from app.recommenders import semantic
 
 API_DESCRIPTION = """
 API du système de gestion de l’apprentissage (LMS).
@@ -66,6 +67,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.limiters = Limiters(
         login=SlidingWindowLimiter(settings.login_max_attempts, window),
         password_reset=SlidingWindowLimiter(settings.password_reset_max_requests, window),
+    )
+
+    # The embedding model is loaded only when an administrator prepares it.
+    semantic.configure(
+        settings.embedding_model, settings.embedding_revision, settings.embedding_threads
     )
 
     install_exception_handlers(app)

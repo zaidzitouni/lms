@@ -17,6 +17,7 @@ import * as learning from "@/api/learning";
 import type { CatalogueQuery } from "@/api/learning";
 import { ApiError } from "@/api/client";
 import type { CourseDetail, LessonDetail, WatchReport } from "@/api/types";
+import { recommendationKeys } from "@/recommendations/queries";
 
 export const keys = {
   catalogue: (query: CatalogueQuery) => ["catalogue", query] as const,
@@ -86,12 +87,16 @@ export function useMediaLink(lessonId: string, enabled: boolean) {
   });
 }
 
-/** Enrolment changes the course page, the catalogue flags and "my courses". */
+/**
+ * Enrolment changes the course page, the catalogue flags, "my courses", and
+ * the recommendations (an enrolled course is no longer recommended).
+ */
 function refreshAfterEnrollment(client: QueryClient, slug: string) {
   return Promise.all([
     client.invalidateQueries({ queryKey: keys.course(slug) }),
     client.invalidateQueries({ queryKey: ["catalogue"] }),
     client.invalidateQueries({ queryKey: keys.myCourses }),
+    client.invalidateQueries({ queryKey: recommendationKeys.all }),
   ]);
 }
 
@@ -164,6 +169,7 @@ export function useFavorite(course: Pick<CourseDetail, "id" | "slug">) {
         client.invalidateQueries({ queryKey: keys.favorites }),
         client.invalidateQueries({ queryKey: ["catalogue"] }),
         client.invalidateQueries({ queryKey: keys.myCourses }),
+        client.invalidateQueries({ queryKey: recommendationKeys.all }),
       ]),
   });
 }

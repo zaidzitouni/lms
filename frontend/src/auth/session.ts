@@ -13,6 +13,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as account from "@/api/account";
 import type { CurrentUser } from "@/api/types";
 import { CURRENT_USER_KEY } from "@/lib/queryClient";
+import { recommendationKeys } from "@/recommendations/queries";
 
 export function useCurrentUser() {
   const query = useQuery({
@@ -68,7 +69,11 @@ export function useUpdateProfile() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: account.updateProfile,
-    onSuccess: (user) => queryClient.setQueryData(CURRENT_USER_KEY, user),
+    onSuccess: (user) => {
+      queryClient.setQueryData(CURRENT_USER_KEY, user);
+      // New interests, new recommendations.
+      return queryClient.invalidateQueries({ queryKey: recommendationKeys.all });
+    },
   });
 }
 

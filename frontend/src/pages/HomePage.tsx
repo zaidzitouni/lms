@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 
 import { useCurrentUser } from "@/auth/session";
+import { RecommendedForYou } from "@/components/learning/Recommendations";
 import { APP_NAME } from "@/lib/labels";
 import { usePageTitle } from "@/lib/usePageTitle";
 
@@ -30,20 +31,24 @@ export function HomePage() {
         </p>
       </section>
 
-      <ul className={styles.features}>
-        <li>
-          <h2>Un catalogue en français</h2>
-          <p>Recherchez par thème, niveau ou mot-clé, même sans accents.</p>
-        </li>
-        <li>
-          <h2>Votre progression</h2>
-          <p>Reprenez là où vous vous êtes arrêté, leçon par leçon.</p>
-        </li>
-        <li>
-          <h2>Des suggestions pour vous</h2>
-          <p>Le système de recommandation apprend de votre parcours.</p>
-        </li>
-      </ul>
+      {user ? (
+        <RecommendedForYou />
+      ) : (
+        <ul className={styles.features}>
+          <li>
+            <h2>Un catalogue en français</h2>
+            <p>Recherchez par thème, niveau ou mot-clé, même sans accents.</p>
+          </li>
+          <li>
+            <h2>Votre progression</h2>
+            <p>Reprenez là où vous vous êtes arrêté, leçon par leçon.</p>
+          </li>
+          <li>
+            <h2>Des suggestions pour vous</h2>
+            <p>Le système de recommandation apprend de votre parcours.</p>
+          </li>
+        </ul>
+      )}
     </>
   );
 }

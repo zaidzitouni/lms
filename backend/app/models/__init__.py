@@ -25,6 +25,7 @@ from app.models.course import (
 )
 from app.models.media import MediaAsset, MediaStatus
 from app.models.quiz import QuizAttempt, QuizOption, QuizQuestion
+from app.models.recommendation import RecommenderSettings
 from app.models.user import LearnerLevel, User, UserRole
 
 __all__ = [
@@ -48,6 +49,7 @@ __all__ = [
     "QuizAttempt",
     "QuizOption",
     "QuizQuestion",
+    "RecommenderSettings",
     "User",
     "UserRole",
     "VideoWatch",

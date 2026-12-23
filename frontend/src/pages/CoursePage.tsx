@@ -8,6 +8,7 @@ import { CourseFacts } from "@/components/learning/CourseCard";
 import { CourseOutline } from "@/components/learning/CourseOutline";
 import { Markdown } from "@/components/learning/Markdown";
 import { ProgressBar } from "@/components/learning/ProgressBar";
+import { SimilarCourses } from "@/components/learning/Recommendations";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Loading } from "@/components/ui/Loading";
@@ -68,6 +69,7 @@ export function CoursePage() {
           <h2 id="programme">Programme</h2>
           <CourseOutline modules={data.modules} linkable={linkable} />
         </section>
+        {data.status === "published" && <SimilarCourses course={data} />}
       </div>
     </div>
   );

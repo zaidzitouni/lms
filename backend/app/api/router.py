@@ -11,7 +11,17 @@ added without it.
 from fastapi import APIRouter, Depends
 
 from app.api.csrf import verify_csrf
-from app.api.routes import admin_users, analytics, auth, courses, health, lessons, me, studio
+from app.api.routes import (
+    admin_users,
+    analytics,
+    auth,
+    courses,
+    health,
+    lessons,
+    me,
+    recommendations,
+    studio,
+)
 
 api_router = APIRouter(prefix="/api", dependencies=[Depends(verify_csrf)])
 api_router.include_router(health.router)
@@ -22,3 +32,5 @@ api_router.include_router(lessons.router)
 api_router.include_router(studio.router)
 api_router.include_router(analytics.router)
 api_router.include_router(admin_users.router)
+api_router.include_router(recommendations.router)
+api_router.include_router(recommendations.lab)

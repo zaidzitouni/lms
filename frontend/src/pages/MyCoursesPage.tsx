@@ -57,7 +57,7 @@ export function MyCoursesPage() {
           <h2 id="favorites-title">Mes favoris</h2>
           <div className={styles.grid}>
             {favorites.data.map((course) => (
-              <CourseCard key={course.id} course={course} />
+              <CourseCard key={course.id} course={course} heading="h3" />
             ))}
           </div>
         </section>

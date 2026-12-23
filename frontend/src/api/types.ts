@@ -376,3 +376,125 @@ export interface AdminUser extends CurrentUser {
   is_active: boolean;
   updated_at: string;
 }
+
+// --- Recommendations (step 9) -------------------------------------------------------
+
+export type RecommendationSurface = "dashboard" | "similar";
+
+export interface RecommendedCourse {
+  course: CourseSummary;
+  /** Only comparable within one list. */
+  score: number;
+  /** Why, in French. */
+  reason: string;
+  /** Added by popularity to complete a short list. */
+  filled: boolean;
+}
+
+export interface RecommendationList {
+  algorithm: string;
+  effective_algorithm: string;
+  /** Why the configured algorithm was replaced, if it was. */
+  fallback: string | null;
+  items: RecommendedCourse[];
+}
+
+export interface SimilarCourses {
+  algorithm: string;
+  items: CourseSummary[];
+}
+
+export type ParameterValue = number | string;
+
+export interface ParameterSpec {
+  label: string;
+  help: string;
+  kind: "number" | "integer" | "choice";
+  default: ParameterValue;
+  minimum: number | null;
+  maximum: number | null;
+  choices: { value: string; label: string }[];
+}
+
+export type FamilyId = "baselines" | "content" | "collaborative" | "rules" | "hybrid";
+
+export interface AlgorithmFamily {
+  id: FamilyId;
+  name: string;
+  description: string;
+}
+
+export interface AlgorithmInfo {
+  id: string;
+  name: string;
+  family: FamilyId;
+  summary: string;
+  steps: string[];
+  formula: string;
+  limitations: string[];
+  parameters: Record<string, ParameterSpec>;
+  semantic: boolean;
+  personalised: boolean;
+  original: boolean;
+  version: string;
+  available: boolean;
+}
+
+export interface AlgorithmDetail extends AlgorithmInfo {
+  sources: { path: string; content: string }[];
+}
+
+export type ModelState = "not_installed" | "not_prepared" | "loading" | "ready" | "error";
+
+export interface ModelStatus {
+  state: ModelState;
+  model: string;
+  revision: string;
+  error: string | null;
+}
+
+export interface RecommenderConfig {
+  algorithm: string;
+  parameters: Record<string, ParameterValue>;
+  updated_at: string | null;
+}
+
+export interface LabCatalogue {
+  families: AlgorithmFamily[];
+  algorithms: AlgorithmInfo[];
+  model: ModelStatus | null;
+  settings: RecommenderConfig;
+}
+
+export type HistoryRelation = "enrolled" | "completed" | "favorite";
+
+export interface PreviewRequest {
+  interests: string[];
+  history: { course_id: string; relation: HistoryRelation }[];
+  parameters: Record<string, ParameterValue>;
+  limit: number;
+  fill: boolean;
+}
+
+export interface PreviewEntry {
+  course_id: string;
+  slug: string;
+  title: string;
+  topic: string;
+  score: number;
+  reason: string;
+  details: Record<string, number>;
+  filled: boolean;
+}
+
+export interface PreviewResult {
+  algorithm: string;
+  effective_algorithm: string;
+  fallback: string | null;
+  parameters: Record<string, ParameterValue>;
+  elapsed_ms: number;
+  metadata: Record<string, unknown>;
+  catalogue_size: number;
+  candidate_count: number;
+  entries: PreviewEntry[];
+}

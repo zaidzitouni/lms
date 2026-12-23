@@ -1,0 +1,462 @@
+\documentclass[11pt,a4paper]{article}
+
+% ------------------------------------------------------------------
+%  Encoding, fonts, layout
+% ------------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm,headheight=14pt]{geometry}
+\usepackage{microtype}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,fit,calc,backgrounds}
+\usepackage{hyperref}
+
+\setlength{\emergencystretch}{3em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\linespread{1.06}
+\setlist{itemsep=0.2em,topsep=0.3em}
+\renewcommand{\arraystretch}{1.25}
+
+% ------------------------------------------------------------------
+%  Colours
+% ------------------------------------------------------------------
+\definecolor{accent}{HTML}{0B6E69}
+\definecolor{codebg}{HTML}{F6F8FA}
+\definecolor{codeframe}{HTML}{D0D7DE}
+\definecolor{kw}{HTML}{8250DF}
+\definecolor{str}{HTML}{0A3069}
+\definecolor{cmt}{HTML}{6E7781}
+\definecolor{num}{HTML}{0550AE}
+\definecolor{notebg}{HTML}{EAF5F4}
+\definecolor{warnbg}{HTML}{FFF4E5}
+\definecolor{warnframe}{HTML}{D9822B}
+
+\hypersetup{colorlinks=true,linkcolor=accent,urlcolor=accent,citecolor=accent}
+
+% ------------------------------------------------------------------
+%  Headings, header/footer
+% ------------------------------------------------------------------
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.7em}
+\titlespacing*{\subsection}{0pt}{1.2em}{0.5em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyfoot[C]{\thepage}
+
+% ------------------------------------------------------------------
+%  Code listings
+% ------------------------------------------------------------------
+\lstdefinelanguage{JSON}{
+  morestring=[b]"
+}
+\lstdefinelanguage{TypeScript}{
+  keywords={const,let,function,return,if,else,export,import,from,type,interface,async,await,
+    new,throw,try,catch,for,of,true,false,null,undefined,extends,readonly,class,as,default},
+  sensitive=true, comment=[l]{//}, morecomment=[s]{/*}{*/},
+  morestring=[b]", morestring=[b]', morestring=[b]`}
+\lstdefinelanguage{Dockerfile}{
+  morekeywords={FROM,AS,RUN,COPY,WORKDIR,ENV,CMD,USER,EXPOSE,ARG,ENTRYPOINT},
+  sensitive=true, morecomment=[l]{\#}, morestring=[b]"
+}
+\lstdefinelanguage{nginx}{
+  morekeywords={server,listen,server_name,location,proxy_pass,proxy_set_header,
+    return,alias,root,ssl_certificate,ssl_certificate_key,client_max_body_size,
+    add_header,include,expires,proxy_read_timeout},
+  sensitive=true, morecomment=[l]{\#}, morestring=[b]"
+}
+\lstdefinelanguage{ini}{
+  morecomment=[l]{\#}, morecomment=[l]{;}, morestring=[b]",
+  moredelim=[s][\color{kw}\bfseries]{[}{]}
+}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{kw}\bfseries,
+  stringstyle=\color{str},
+  commentstyle=\color{cmt}\itshape,
+  numberstyle=\tiny\color{cmt},
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{codeframe}, framerule=0.4pt,
+  framesep=4pt, xleftmargin=6pt, xrightmargin=6pt,
+  aboveskip=0.8em, belowskip=0.6em,
+  columns=fullflexible, keepspaces=true,
+  breaklines=true, breakatwhitespace=true,
+  postbreak=\mbox{\textcolor{cmt}{$\hookrightarrow$}\space},
+  showstringspaces=false, tabsize=4, upquote=true,
+  captionpos=b,
+  % UTF-8 French characters inside listings (listings is byte-oriented)
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {ë}{{\"e}}1 {à}{{\`a}}1
+           {â}{{\^a}}1 {ç}{{\c{c}}}1 {î}{{\^i}}1 {ï}{{\"i}}1 {ô}{{\^o}}1
+           {ù}{{\`u}}1 {û}{{\^u}}1 {É}{{\'E}}1 {À}{{\`A}}1 {’}{{'}}1
+           {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1 {…}{{...}}1
+           {—}{{--}}1 {→}{{$\rightarrow$}}1
+}
+\lstdefinestyle{py}{language=Python,
+  morekeywords={async,await,self,None,True,False,yield,with,as},
+  emph={FastAPI,APIRouter,Depends,HTTPException,Annotated,BaseModel,Field,
+    Query,Request,UploadFile,BackgroundTasks,status},
+  emphstyle=\color{num}}
+\lstdefinestyle{ts}{language=TypeScript}
+\lstdefinestyle{sh}{language=bash,morekeywords={uv,pip,fastapi,sudo,git,docker,gcloud,alembic,pytest}}
+\lstdefinestyle{html}{language=HTML,morekeywords={block,endblock,extends,for,endfor,if,else,endif,url_for}}
+
+% ------------------------------------------------------------------
+%  Call-out boxes
+% ------------------------------------------------------------------
+\newtcolorbox{keyidea}[1][Key idea]{enhanced,breakable,colback=notebg,
+  colframe=accent,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  fonttitle=\bfseries\small,title={#1}}
+\newtcolorbox{pitfall}[1][Pitfall]{enhanced,breakable,colback=warnbg,
+  colframe=warnframe,boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  fonttitle=\bfseries\small,title={#1}}
+
+% inline code: allow line breaks after underscores in long identifiers
+\newcommand{\codeunderscore}{\textunderscore\allowbreak}
+\newcommand{\code}[1]{\texorpdfstring{{\let\_\codeunderscore\texttt{#1}}}{#1}}
+\newcommand{\file}[1]{\texorpdfstring{{\let\_\codeunderscore\texttt{\color{accent}#1}}}{#1}}
+
+% ------------------------------------------------------------------
+%  TikZ styles shared by all report parts
+% ------------------------------------------------------------------
+\tikzset{
+  box/.style={draw=accent, fill=notebg, rounded corners=2pt, thick,
+    minimum height=9mm, minimum width=26mm, align=center, font=\small},
+  store/.style={draw=accent, fill=white, thick, cylinder, shape border rotate=90,
+    aspect=0.25, minimum height=12mm, minimum width=20mm, align=center, font=\small},
+  ext/.style={draw=cmt, dashed, rounded corners=2pt, minimum height=9mm,
+    minimum width=26mm, align=center, font=\small},
+  flow/.style={-{Stealth[length=2.2mm]}, thick, draw=black!70},
+  lbl/.style={font=\scriptsize, fill=white, inner sep=1pt},
+  group/.style={draw=codeframe, rounded corners=4pt, inner sep=3mm},
+}
+\newcommand{\reportpart}[2]{%
+  \fancyhead[L]{\small LMS \& Recommender Systems --- Technical Report}%
+  \fancyhead[R]{\small Part #1 of 9}%
+  \title{\color{accent}\bfseries LMS with Recommender Systems\\[0.3em]
+    \Large Technical Report --- Part #1: #2}%
+  \author{Project Technical Report}%
+}
+\reportpart{7}{Recommender Systems I}
+\date{Version 0.1 --- Step 9 (framework, baselines, content-based methods)}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\begin{abstract}
+\noindent This part documents the first half of the platform's purpose: recommending courses. Step~9 builds a recommender package that knows nothing of the database or the web, so every algorithm can be studied and tested on a catalogue of three courses; a service that guarantees, whatever the algorithm, valid parameters, no already-followed course, an explicit fallback and an explanation for every suggestion; thirteen algorithms, the seven of the original project and six new ones, in two families (baselines and content-based methods); the logging of what is shown and clicked, needed by the evaluation of Part~8; and three screens: recommendations on the learner's home page, similar courses on each course page, and an administrators' laboratory where each algorithm can be read, run on a composed profile and chosen for the platform.
+\end{abstract}
+
+\setcounter{tocdepth}{2}
+\tableofcontents
+\newpage
+
+% ==================================================================
+\section{Scope of Step 9}
+% ==================================================================
+
+The original project was called a recommender-systems laboratory, and its recommenders were its most carefully written part: seven algorithms, each with a description, parameters and viewable source code. Step~9 keeps that spirit and all seven algorithms, and changes three things.
+
+\begin{itemize}
+  \item \textbf{What is recommended.} The original recommended loose ``resources''. The rebuilt platform has courses made of modules and lessons (Part~4); a learner enrols in a course, so courses are what is recommended, and their modules and lessons become part of their description.
+  \item \textbf{What is known about the learner.} The original used only declared interests. Steps~6 to~8 now record enrolments, completions and favourites; the profile combines both, and every algorithm can be told to use either part or both.
+  \item \textbf{What the learner is told.} Every suggestion carries a reason in French, computed by the algorithm itself, and the service always says when and why it fell back to a simpler method.
+\end{itemize}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Module} & \textbf{Responsibility} \\
+\midrule
+\file{recommenders/base.py} & \code{Item}, \code{Profile}, \code{Context}, \code{Ranking}: the contract of every algorithm \\
+\file{recommenders/parameters.py} & Declared parameters with bounds, French labels and help; validation \\
+\file{recommenders/text.py}, \file{lexical.py} & Course documents, French tokens, the cached TF-IDF index \\
+\file{recommenders/vectors.py}, \file{mmr.py} & Ranking and explaining in a vector space; diversification \\
+\file{recommenders/semantic.py} & Optional sentence-embedding model, prepared in the background \\
+\file{recommenders/<algorithm>.py} & One file per algorithm (13) \\
+\file{recommenders/registry.py}, \file{service.py} & Descriptions shown in the lab; guarantees of every run \\
+\file{services/recommendations.py} & Database to package and back: catalogue, profile, logging, lab \\
+\file{api/routes/recommendations.py} & Learner, similar-courses and lab endpoints \\
+\file{frontend/src/pages/admin/AdminAlgorithmsPage.tsx} & The laboratory \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ==================================================================
+\section{Architecture: a Pure Package}
+% ==================================================================
+
+The package \file{app/recommenders/} imports neither SQLAlchemy nor FastAPI. An algorithm receives a \code{Context}, the whole published catalogue as immutable \code{Item} objects and the learner's \code{Profile}, and returns a \code{Ranking}. The service of the application loads the context from the database; the tests build it by hand; the evaluation of Part~8 will build it from a held-out history. The same code runs in all three places.
+
+\begin{lstlisting}[style=py,caption={The contract (\file{recommenders/base.py}, abridged).}]
+@dataclass(frozen=True, slots=True)
+class Item:
+    id: str
+    title: str
+    document: str          # text used by content-based methods
+    learners: int = 0      # distinct enrolled learners
+    enrolment_ages_days: tuple[float, ...] = ()
+    useful: int = 0        # "Utile ?" answers on its lessons
+    not_useful: int = 0
+    ...
+
+class Algorithm(Protocol):
+    def rank(self, context: Context, limit: int,
+             parameters: Mapping[str, Any]) -> Ranking: ...
+\end{lstlisting}
+
+Two rules make results reproducible, which an evaluation requires. The catalogue is sorted by course identifier before any algorithm sees it, so the database's row order never matters; and every sort breaks ties by identifier. Running the same algorithm twice on the same input gives the same list, a property the tests check.
+
+An \code{Item} holds only teaching metadata and aggregate counts. No media address and no learner identity ever reaches an algorithm: what the recommenders know about other learners is ``twelve people enrolled'', never who.
+
+The context distinguishes the catalogue from the \emph{candidates}. All published courses are used to learn the vocabulary and to represent the learner's past; only the courses the learner neither follows nor authored may be returned.
+
+% ==================================================================
+\section{The Learner Profile}
+% ==================================================================
+
+A profile has two parts. The \emph{declared interests} are the words the learner typed in ``Mon compte'' (Part~3). The \emph{history} is built from the tables of Parts~4 and~6, each relation weighted by what it says about the learner:
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lcX@{}}
+\toprule
+\textbf{Relation} & \textbf{Weight} & \textbf{In the explanation} \\
+\midrule
+Enrolled & 1 & ``\ldots, que vous suivez'' \\
+Completed & 2 & ``\ldots, que vous avez terminé'' \\
+Favourite & $+0.5$ & ``\ldots, que vous avez mis en favori'' (when it is the only relation) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Enrolled and completed courses are excluded from the candidates, and so are the courses the user authored; a favourite alone is not excluded, since bookmarking a course is not following it. Every personalised algorithm has a \code{profile\_source} parameter (interests, history, or both), so the lab can show what each part contributes, and similar courses (Section~\ref{sec:serving}) reuse the same machinery with a one-course history.
+
+Video watching and quiz results are not used yet. They describe engagement with a course already followed rather than interest in new ones; Part~8's collaborative methods and evaluation will decide whether they help.
+
+% ==================================================================
+\section{Guarantees of the Service}
+% ==================================================================
+
+Algorithms are free to be simple because \file{service.py} wraps every run:
+
+\begin{enumerate}
+  \item \textbf{Parameters are declared and checked.} Each algorithm declares its parameters with kind, bounds, default, French label and help. Unknown names, values out of bounds, a Boolean passed as a number, a fraction for an integer: all are refused with a French message such as ``« \ensuremath{\lambda} (pertinence / diversité) » doit être compris entre 0 et 1.'' The lab draws its form from the same declarations.
+  \item \textbf{Fallback is explicit.} An algorithm that cannot rank raises \code{NotApplicable} with a French reason (``Profil vide : aucun intérêt déclaré ni cours suivi.'', ``Aucune inscription ces 30 derniers jours.'', ``Le modèle sémantique n'est pas installé''). The service then runs popularity and returns the reason in \code{fallback}, beside both the requested and the effective algorithm.
+  \item \textbf{Only candidates, at most once.} A final filter removes excluded and duplicated courses, whatever the algorithm returned.
+  \item \textbf{Optional filling.} A personalised method may find only two related courses when six were asked for. With \code{fill}, popularity completes the list and each added course is marked. Learners see full lists; the lab shows the marks; the evaluation will turn filling off to measure each method alone.
+\end{enumerate}
+
+% ==================================================================
+\section{Baselines}
+% ==================================================================
+
+Six methods use little or nothing of the learner. They are what every other method must beat, and the fallbacks when nothing is known.
+
+\paragraph{Popularity} ranks by the number of distinct enrolled learners. Counting people rather than views resists a learner reloading a page.
+
+\paragraph{Random} shuffles the candidates with a generator seeded by the learner and a \code{seed} parameter: stable for one learner across visits, repeatable in an experiment. It is the floor of any evaluation.
+
+\paragraph{Newest} ranks by publication date, the simplest answer to the cold start of new courses, which popularity never shows.
+
+\paragraph{Trending} counts the enrolments of the last $W$ days, each discounted by its age $a$ with a half-life $h$:
+\[ \text{score}(i) = \sum_{\text{enrolments of } i,\ a \le W} 0.5^{\,a/h} \]
+With the defaults ($W = 30$, $h = 7$), ten enrolments yesterday weigh $10 \cdot 0.5^{1/7} \approx 9.1$, and fifty from last year weigh nothing.
+
+\paragraph{Best rated} uses the ``Utile ?'' answers of step~7. A raw ratio would rank a course with one ``utile'' above one with 95 out of 100. A Bayesian average pulls small samples towards the catalogue-wide ratio $r$, as if each course started with $m$ imaginary answers:
+\[ \text{score}(i) = \frac{u_i + m\,r}{u_i + n_i + m} \]
+In the unit test, with $m = 5$ and $r = 98/111$, the course with 95 useful answers out of 100 scores $0.947$ and the one with a single answer $0.902$.
+
+\paragraph{Word overlap (Jaccard)} is the original's ``historical'' content method, kept as a reference: the share of distinct words common to the profile and the course, $|A \cap B| / |A \cup B|$. Every word weighs the same, and a long description dilutes the score.
+
+% ==================================================================
+\section{Content-Based Methods}
+% ==================================================================
+
+\subsection{Documents and words}
+
+Each course becomes one text: its title twice (short and chosen with care), topic, tags, summary, description, and the titles of its modules and lessons. Words are lower-cased and stripped of accents, so ``Réseaux'' and ``reseaux'' meet; French and a few English stop words are removed, as are words that describe every course here (``cours'', ``leçon'', ``module''); and ``c++'' or ``c\#'' survive as words.
+
+\subsection{TF-IDF and ranking in a vector space}
+
+TF-IDF weighs a word by its frequency in the course, as $1 + \log \text{tf}$, and by its rarity in the catalogue. Single words and pairs of consecutive words are features; rows are normalised, so a dot product is a cosine. The index is cached on the exact tuple of documents and rebuilt only when the catalogue changes.
+
+TF-IDF, LSA and sentence embeddings differ only in how a text becomes a vector; the rest is shared code (\file{vectors.py}). Each interest is embedded \emph{separately}, and each past course contributes its own vector with its weight $w_h$:
+\[ \mathbf{p} = \sum_{\text{interests } k} \mathbf{v}(k) + \sum_{\text{history } h} w_h\, \mathbf{v}(h), \qquad \text{relevance}(i) = \cos\!\big(\mathbf{v}(i), \mathbf{p}\big) \]
+Keeping the parts apart costs nothing, since $\mathbf{p} \cdot \mathbf{v}(i)$ is a weighted sum of the per-part cosines, and it yields the explanation: the reason names the single interest or past course closest to the recommended course, ``Parce que vous vous intéressez à « réseaux »'' or ``Proche de « Les bases de Python », que vous suivez''. A course is retained only above a cosine of 0.01; below that, LSA and embeddings produce values that are noise rather than relatedness (a threshold added after the browser test showed courses listed at 0.004).
+
+\subsection{BM25}
+
+BM25, the ranking function of search engines, also rewards rare words but treats repetition and length differently:
+\[ \text{BM25}(q, d) = \sum_{t \in q} \text{idf}(t)\,\frac{\text{tf}(t,d)\,(k_1 + 1)}{\text{tf}(t,d) + k_1\,(1 - b + b\,|d| / \overline{|d|})} \]
+A word's contribution saturates with its count ($k_1$), and long documents are not favoured merely for containing more words ($b$). In the unit test a course repeating ``routage'' 62 times scores only about 10~\% more than one using it three times; with $k_1 = 0$ only presence counts and the two tie. Each interest is a query, and each past course contributes a query made of its title, topic and tags. Scores are divided by the best candidate's, since BM25 values have no fixed scale.
+
+\subsection{LSA: topics learnt from the catalogue}
+
+Latent Semantic Analysis factorises the TF-IDF matrix by a truncated singular value decomposition, $X \approx U_k \Sigma_k V_k^\top$, and compares courses and profiles in the $k$ latent dimensions. Words that keep appearing together across courses end up along the same dimensions, so a course can match an interest without sharing its words: in the unit test an interest in ``câble'' finds a course on routers that never mentions cables, through their common neighbour ``réseau'', where TF-IDF finds nothing. LSA needs no downloaded model, which is why it was added. Its limit is the catalogue itself: $k$ is at most the number of courses minus one, and a small catalogue gives coarse topics.
+
+\subsection{Sentence embeddings}
+
+The three embedding algorithms of the original use a multilingual Sentence Transformers model (\code{paraphrase-multilingual-MiniLM-L12-v2}, pinned to a commit for reproducibility) that maps texts with similar meanings to nearby vectors, across languages.
+
+PyTorch weighs several gigabytes in its default build. The model is therefore an optional dependency: \code{make install-semantic} installs PyTorch from its CPU-only index (about 200~MB) and then Sentence Transformers. A second operation, \emph{preparing}, downloads the model once (about 470~MB) and loads it in a background thread started from the lab, so no request ever waits for it. The encoder reports one of five states (not installed, not prepared, loading, ready, error), each with its own French fallback message. The environment used to develop this step cannot reach the model's hosts, so these algorithms were tested with a fake encoder that maps a few synonyms to the same axis; the real model is exercised by the user's installation.
+
+\subsection{MMR and the content hybrid}
+
+Ranking by relevance alone returns near-duplicates. Maximal Marginal Relevance builds the list one course at a time, each time taking the candidate that best balances relevance and novelty with respect to the courses already chosen:
+
+\begin{lstlisting}[style=py,caption={The core of MMR (\file{recommenders/mmr.py}).}]
+while remaining and len(chosen) < limit:
+    redundancy = (similarity(remaining, chosen).max(axis=1)
+                  if chosen else np.zeros(len(remaining)))
+    values = lam * relevance[remaining] - (1 - lam) * redundancy
+    position = int(np.argmax(values))   # first maximum: ties by id
+    chosen.append(remaining.pop(position))
+\end{lstlisting}
+
+$\lambda = 1$ reproduces the relevance ranking exactly, which a test checks. The content hybrid mixes TF-IDF and embeddings with a weight $\alpha$, both for relevance and for the similarity used by MMR; with $\alpha = 1$ it equals TF-IDF + MMR, which another test checks.
+
+\subsection{The thirteen algorithms}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}llcX@{}}
+\toprule
+\textbf{Id} & \textbf{Family} & \textbf{Original} & \textbf{Parameters} \\
+\midrule
+\code{popular} & Baselines & yes & --- \\
+\code{random} & Baselines & & seed \\
+\code{newest} & Baselines & & --- \\
+\code{trending} & Baselines & & window, half-life \\
+\code{best\_rated} & Baselines & & prior weight $m$ \\
+\code{jaccard} & Baselines & yes (\code{content}) & profile source \\
+\code{tfidf} & Content & yes & profile source \\
+\code{tfidf\_mmr} & Content & yes & profile source, $\lambda$, candidate pool \\
+\code{bm25} & Content & & profile source, $k_1$, $b$ \\
+\code{lsa} & Content & & profile source, dimensions $k$ \\
+\code{embeddings} & Content & yes & profile source \\
+\code{embeddings\_mmr} & Content & yes & profile source, $\lambda$, candidate pool \\
+\code{hybrid\_content\_mmr} & Content & yes & profile source, $\lambda$, pool, $\alpha$ \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ==================================================================
+\section{Behaviour on the Demonstration Catalogue}
+% ==================================================================
+
+The demonstration catalogue grew from six to fourteen published courses, chosen to give the methods telling contrasts: tags shared across topics, synonyms without a common word, and a homonym trap, ``réseaux de neurones'' beside ``réseaux informatiques''. Running the lab on single-interest profiles (top results, without filling) shows the expected strengths and limits:
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\textbf{Interest} & \textbf{Observation} \\
+\midrule
+intelligence artificielle & TF-IDF, BM25 and LSA all put the AI overview first, then machine learning and neural networks. Jaccard, diluted by long texts, puts the overview nowhere in its top three. \\
+IA & Only the AI overview, which carries the tag; LSA alone adds near-zero neighbours, the noise removed by the 0.01 threshold. \\
+réseaux & Every lexical method ranks the neural-networks course \emph{above} the networking course: the shared word wins over the meaning. \\
+machine learning & No lexical method finds ``Apprentissage automatique'': it has no word in common with the interest. This is the case the embedding model exists for. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+All runs took between 0.5 and 15~ms on fourteen courses, the slowest being the first TF-IDF run, which builds the index. These are observations, not an evaluation: Part~8 measures the methods against held-out learner behaviour.
+
+% ==================================================================
+\section{Serving Recommendations}\label{sec:serving}
+% ==================================================================
+
+\file{services/recommendations.py} is the only module that knows both the database and the package. For each request it loads the published catalogue (texts, distinct learners, enrolment ages of the last year, usefulness answers) in five queries, builds the profile, and runs the algorithm in a worker thread with \code{asyncio.to\_thread}: NumPy work must not block the event loop that serves other requests.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}llX@{}}
+\toprule
+\textbf{Method} & \textbf{Path} & \textbf{Purpose} \\
+\midrule
+GET & \code{/api/recommendations?limit=6} & The learner's list, with reasons and fallback \\
+POST & \code{/api/recommendations/clicks} & A recommended course was opened \\
+GET & \code{/api/courses/\{id\}/similar} & Closest courses by TF-IDF (public) \\
+GET & \code{/api/recommenders} & Lab: families, algorithms, model, setting (admin) \\
+GET & \code{/api/recommenders/\{id\}} & One algorithm with its source files \\
+POST & \code{/api/recommenders/\{id\}/preview} & Run on a composed profile \\
+GET/PUT & \code{/api/recommenders/settings} & The algorithm used for learners \\
+GET/POST & \code{/api/recommenders/model[/prepare]} & State and preparation of the model \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\paragraph{Similar courses} reuse the personalised machinery: the course on screen plays the part of a one-course history, with interests ignored and the course itself excluded. Only related courses are shown, without filling: an unrelated popular course under ``Cours similaires'' would mislead.
+
+\paragraph{Logging for evaluation.} Each list shown to a learner writes a \code{recommendations\_shown} event to the log of Part~6 with the surface, the requested and effective algorithms, its version, the courses in order and which were filled; opening one writes \code{recommendation\_clicked} with its position. Clicks are sent with \code{keepalive}, so the request survives the navigation it triggers. Impressions and clicks together allow the click-through rate per algorithm and per position in Part~8, and the events inherit the retention and erasure rules of Part~6.
+
+\paragraph{Platform setting.} A one-row table (a \code{CHECK (id = 1)} constraint) records the algorithm and the parameters learners get. Only values that differ from the defaults are stored, so improved defaults reach the platform; an algorithm removed from the code falls back to TF-IDF. Migration \file{0007} creates it and adds the two event types. Their names were longer than the 20 characters of every enumeration column so far; SQLAlchemy refused the model at import, and the helper now takes a length, set to 40 for event types.
+
+% ==================================================================
+\section{Interface}
+% ==================================================================
+
+\paragraph{Home page.} A signed-in learner's home page shows ``Recommandé pour vous'': six course cards, each with its reason under it. When the configured algorithm could not personalise, the server's reason is shown, with a link to ``Mon compte'' if no interest is declared. Any change that alters recommendations (interests, enrolment, favourite) invalidates the cached list. Card titles are now third-level headings under the section's heading, a correction also applied to the favourites of step~6.
+
+\paragraph{Course page.} ``Cours similaires'' appears under the programme only when related courses exist.
+
+\paragraph{The laboratory} (\code{/admin/algorithmes}) lists the algorithms by family, the families of step~10 included with their description. For the selected algorithm it shows its summary, steps, formula, limitations and, on request, its source files, read from a fixed list per algorithm, never from a path sent by the browser. A form drawn from the algorithm's declarations sets its parameters; a profile composer sets interests and past courses; ``Lancer'' shows the ranking with scores, reasons, partial scores, filled rows, any fallback, and timing. ``Utiliser pour les apprenants'' makes it the platform's algorithm, refused for an embedding method while the model is not ready.
+
+The lab works on \emph{composed} profiles, not on real learners: administrators study algorithms on learners they invent, and no screen displays a real person's history. The composed profile survives a change of algorithm, so several methods can be compared on the same learner.
+
+% ==================================================================
+\section{Verification of Step 9}
+% ==================================================================
+
+The backend has 215 tests. The 36 tests of the pure package cover the registry (thirteen algorithms, the seven original ones, valid defaults, readable sources), parameter validation, the guarantees of the service for every algorithm, and each method on hand-made catalogues: popularity ties, a stable random shuffle, trending discounts, the Bayesian average, BM25 saturation, MMR at $\lambda = 1$, LSA relating words through co-occurrence, embeddings and the hybrid with a fake encoder, and the fallback message of each model state. Ten API tests cover a learner without profile, personalisation by interests then by history, authors never recommended their own courses, impressions and clicks in the log, similar courses, the lab's access rules, source files, previews, the platform setting and the model's preparation. The frontend has 103 tests, including the pure helpers of the lab, the home-page section and its click event, the fallback hint, similar courses, the lab's form, profile composer, results, settings and source viewer.
+
+In Chrome, against the API and the fourteen-course catalogue, a new learner saw popular courses with ``Profil vide'' and a link to her profile; after declaring ``réseaux, sécurité'' her list began with the security course (``\ldots à « sécurité »'') and both network courses. Opening the first recorded a click at position~0; after enrolling, the course left the list and two web-development courses appeared ``Proche de « Sécurité des applications web », que vous suivez''. An administrator ran BM25, LSA and an embedding method (falling back with ``n'est pas installé'') on a composed profile, read the LSA sources, and chose TF-IDF + MMR with $\lambda = 0.5$; the learner's next list was logged as coming from it. Every page fitted a 390-pixel screen.
+
+The step found a few defects. With $k_1 = 0$, BM25 divided zero by zero for courses lacking a word. Clearing a number field in the lab reset it to its default at once, making ``erase and retype'' impossible; fields now keep what is typed and report only valid numbers. On a phone, the lab was 481 pixels wide: a \code{<fieldset>}, which browsers size to its content, took the width of the longest course title in a list, and the header's links did not wrap since step~8 added two of them. The embedding fallback said ``not prepared'' when the model was not even installed. Two unit tests had wrong expectations and were corrected after checking the arithmetic: two Jaccard scores were in fact tied, and BM25 saturation narrows the gap without reversing the order.
+
+% ==================================================================
+\section{Compared with the Original}
+% ==================================================================
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}lXX@{}}
+\toprule
+\textbf{Aspect} & \textbf{Original} & \textbf{Rebuilt} \\
+\midrule
+Items & Resources & Courses, described with their modules and lessons \\
+Profile & Declared interests joined into one text & Interests kept apart, plus weighted history; selectable source \\
+Algorithms & 7 (2 baselines, 5 content-based) & The same 7, plus random, newest, trending, best rated, BM25, LSA \\
+Explanations & One sentence per algorithm & One per recommendation: closest interest or past course \\
+Exclusions & --- & Enrolled, completed and authored courses \\
+Fallback & To popularity, flag only & To popularity, with the reason in French \\
+Parameters & Numeric, bounds & Numeric and choices, French labels and help, strict checks \\
+Logging & --- & Impressions and clicks with algorithm, version and position \\
+Platform choice & Learner chooses in the query & Administrator chooses, stored and versioned \\
+Lab profiles & Interests typed & Interests and past courses composed; no real learner shown \\
+Semantic model & Required in the image & Optional install; prepared in the background; five states \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Step~10 adds the three families still empty in the lab: collaborative filtering, which learns from what other learners followed; pedagogical rules, which respect levels and progression; and hybrids that combine them with the content methods of this part. Step~11 then measures all of them, offline against held-out histories and online with the impressions and clicks logged here.
+
+\end{document}

@@ -21,6 +21,7 @@ export function AdminDashboardPage() {
           <h1>Administration</h1>
           <p className={styles.links}>
             <Link to="/admin/utilisateurs">Gérer les utilisateurs</Link>
+            <Link to="/admin/algorithmes">Algorithmes de recommandation</Link>
             <Link to="/studio">Tous les cours (studio)</Link>
           </p>
         </div>

@@ -1,11 +1,19 @@
 """French demonstration catalogue.
 
-Seven courses across several topics and levels: enough to explore the
-catalogue, search and enrolment now, and to give the recommenders
-meaningful contrasts later (shared tags, overlapping topics, different
-levels). Six are published and one stays a draft, to show visibility rules.
+Fifteen courses across several topics and levels. Fourteen are published
+and one stays a draft, to show visibility rules.
 
-Lessons are text lessons for now. Videos and PDFs arrive with MinIO in step 4.
+The catalogue is built to give the recommenders telling contrasts:
+
+* shared tags across topics (python in programming, data and AI courses);
+* synonyms without common words ("intelligence artificielle", "IA",
+  "apprentissage automatique"): lexical methods miss them, embeddings and,
+  to a degree, LSA do not;
+* a homonym trap: "réseaux de neurones" and "réseaux informatiques" share
+  their most visible word and nothing else;
+* every level, so the rule-based methods of step 10 have something to do.
+
+Lessons are text lessons; videos and PDFs are added from the studio.
 """
 
 from __future__ import annotations
@@ -290,6 +298,242 @@ COURSES: tuple[DemoCourse, ...] = (
                         20,
                     ),
                 ),
+            ),
+        ),
+    ),
+    DemoCourse(
+        title="Intelligence artificielle : panorama",
+        summary="Ce que recouvre l’IA aujourd’hui, ses grandes familles de méthodes et ses limites.",
+        description="Un tour d’horizon sans code, pour situer les notions avant d’aller plus loin.",
+        topic="Intelligence artificielle",
+        level=LearnerLevel.BEGINNER,
+        tags=("ia", "culture numérique", "éthique"),
+        modules=(
+            M(
+                "Comprendre l’IA",
+                (
+                    L(
+                        "Une brève histoire de l’IA",
+                        "Des systèmes experts des années 1980 aux modèles de langage actuels.",
+                        15,
+                    ),
+                    L(
+                        "Apprendre à partir d’exemples",
+                        "Plutôt que d’écrire des règles, on ajuste un modèle sur des exemples "
+                        "annotés : c’est l’idée de l’apprentissage supervisé.",
+                        15,
+                    ),
+                ),
+            ),
+            M(
+                "Enjeux",
+                (
+                    L(
+                        "Biais et équité",
+                        "Un modèle reproduit les biais de ses données d’entraînement.",
+                        15,
+                    ),
+                ),
+            ),
+        ),
+    ),
+    DemoCourse(
+        title="Réseaux de neurones et apprentissage profond",
+        summary="Perceptron, rétropropagation et réseaux convolutifs, avec PyTorch.",
+        description="Pour qui connaît déjà Python et les bases de l’apprentissage automatique.",
+        topic="Intelligence artificielle",
+        level=LearnerLevel.ADVANCED,
+        tags=("deep learning", "neurones", "python"),
+        modules=(
+            M(
+                "Fondations",
+                (
+                    L(
+                        "Du perceptron au réseau multicouche",
+                        "Chaque neurone calcule une somme pondérée suivie d’une activation.",
+                        20,
+                    ),
+                    L(
+                        "Rétropropagation du gradient",
+                        "Les poids sont corrigés couche par couche pour réduire l’erreur.",
+                        25,
+                    ),
+                ),
+            ),
+            M(
+                "Architectures",
+                (
+                    L(
+                        "Réseaux convolutifs pour les images",
+                        "Des filtres partagés détectent bords, textures puis objets.",
+                        25,
+                    ),
+                ),
+            ),
+        ),
+    ),
+    DemoCourse(
+        title="Visualiser des données avec matplotlib",
+        summary="Courbes, histogrammes et nuages de points lisibles et honnêtes.",
+        topic="Science des données",
+        level=LearnerLevel.INTERMEDIATE,
+        tags=("python", "visualisation", "graphiques"),
+        modules=(
+            M(
+                "Tracer",
+                (
+                    L("Premier graphique", "`plt.plot(x, y)` puis `plt.show()`.", 10),
+                    L(
+                        "Choisir le bon graphique",
+                        "Une évolution se lit sur une courbe ; une distribution, sur un histogramme.",
+                        15,
+                    ),
+                ),
+            ),
+            M(
+                "Soigner",
+                (
+                    L(
+                        "Axes, légendes et couleurs",
+                        "Un titre explicite, des axes nommés avec leurs unités.",
+                        15,
+                    ),
+                ),
+            ),
+        ),
+    ),
+    DemoCourse(
+        title="SQL : interroger une base de données",
+        summary="Sélectionner, filtrer, joindre et agréger des tables avec SQL.",
+        topic="Bases de données",
+        level=LearnerLevel.BEGINNER,
+        tags=("sql", "bases de données", "requêtes"),
+        modules=(
+            M(
+                "Lire des données",
+                (
+                    L("SELECT et WHERE", "`SELECT nom FROM cours WHERE niveau = 'débutant';`", 15),
+                    L(
+                        "Trier et limiter",
+                        "`ORDER BY` trie ; `LIMIT` restreint le nombre de lignes.",
+                        10,
+                    ),
+                ),
+            ),
+            M(
+                "Combiner",
+                (
+                    L("Jointures", "`JOIN` associe les lignes de deux tables par une clé.", 20),
+                    L("Agrégations", "`GROUP BY` avec `COUNT`, `SUM` ou `AVG`.", 20),
+                ),
+            ),
+        ),
+    ),
+    DemoCourse(
+        title="Réseaux informatiques : TCP/IP",
+        summary="Adresses IP, routage, TCP et UDP : comment les données traversent Internet.",
+        topic="Réseaux",
+        level=LearnerLevel.BEGINNER,
+        tags=("réseau", "tcp/ip", "internet"),
+        modules=(
+            M(
+                "Adresser",
+                (
+                    L(
+                        "Adresses IPv4 et IPv6",
+                        "Une adresse identifie une interface sur un réseau.",
+                        15,
+                    ),
+                    L(
+                        "Le routage",
+                        "Chaque routeur choisit le saut suivant vers la destination.",
+                        20,
+                    ),
+                ),
+            ),
+            M(
+                "Transporter",
+                (
+                    L(
+                        "TCP et UDP",
+                        "TCP garantit l’ordre et la livraison ; UDP privilégie la rapidité.",
+                        15,
+                    ),
+                ),
+            ),
+        ),
+    ),
+    DemoCourse(
+        title="Sécurité des applications web",
+        summary="Les failles les plus fréquentes du web et comment s’en protéger.",
+        topic="Sécurité",
+        level=LearnerLevel.INTERMEDIATE,
+        tags=("sécurité", "web", "owasp"),
+        modules=(
+            M(
+                "Attaques courantes",
+                (
+                    L("Injection SQL", "Ne jamais concaténer une saisie dans une requête.", 20),
+                    L(
+                        "Cross-site scripting",
+                        "Échapper tout contenu affiché qui vient d’un utilisateur.",
+                        20,
+                    ),
+                ),
+            ),
+            M(
+                "Défenses",
+                (
+                    L(
+                        "Sessions et CSRF",
+                        "Cookies HttpOnly, SameSite et jeton anti-CSRF.",
+                        20,
+                    ),
+                ),
+            ),
+        ),
+    ),
+    DemoCourse(
+        title="Linux en ligne de commande",
+        summary="Naviguer, manipuler des fichiers et automatiser avec le shell Bash.",
+        topic="Systèmes",
+        level=LearnerLevel.BEGINNER,
+        tags=("linux", "shell", "bash"),
+        modules=(
+            M(
+                "Le terminal",
+                (
+                    L("Se déplacer", "`pwd`, `ls`, `cd` : où suis-je, qu’y a-t-il ici ?", 10),
+                    L("Fichiers et droits", "`chmod` règle qui peut lire, écrire, exécuter.", 15),
+                ),
+            ),
+            M(
+                "Automatiser",
+                (L("Premiers scripts Bash", "Un script enchaîne des commandes.", 20),),
+            ),
+        ),
+    ),
+    DemoCourse(
+        title="Créer une interface web avec React",
+        summary="Composants, état et appels d’API : une application web moderne en JavaScript.",
+        topic="Développement web",
+        level=LearnerLevel.INTERMEDIATE,
+        tags=("javascript", "react", "web"),
+        modules=(
+            M(
+                "Composants",
+                (
+                    L("JSX", "Un composant est une fonction qui renvoie du balisage.", 15),
+                    L(
+                        "État et événements",
+                        "`useState` conserve une valeur entre deux rendus.",
+                        20,
+                    ),
+                ),
+            ),
+            M(
+                "Données",
+                (L("Appeler une API", "Charger des données avec `fetch` et les afficher.", 20),),
             ),
         ),
     ),

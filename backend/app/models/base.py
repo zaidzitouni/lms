@@ -53,19 +53,20 @@ class TimestampMixin:
     )
 
 
-def enum_column(enum_type: type[StrEnum], name: str) -> Enum:
+def enum_column(enum_type: type[StrEnum], name: str, *, length: int = 20) -> Enum:
     """Store an enum as VARCHAR plus a CHECK constraint.
 
     A PostgreSQL native ENUM would need a migration with ``ALTER TYPE`` for
     every new value. A CHECK constraint gives the same guarantee and is
-    simpler to evolve.
+    simpler to evolve. ``length`` must hold the longest value; SQLAlchemy
+    checks it when the model is imported.
     """
     return Enum(
         enum_type,
         name=name,
         native_enum=False,
         create_constraint=True,
-        length=20,
+        length=length,
         values_callable=lambda members: [member.value for member in members],
         validate_strings=True,
     )
